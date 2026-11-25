@@ -1,5 +1,7 @@
 name: Build APK
 on: [workflow_dispatch, push]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +21,12 @@ jobs:
         with:
           name: A7-SPORTS-debug-apk
           path: A7Sports/app/build/outputs/apk/debug/*.apk
+      - name: Commit APK
+        run: |
+          mkdir -p out
+          cp A7Sports/app/build/outputs/apk/debug/*.apk out/A7-SPORTS.apk
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -f out/A7-SPORTS.apk
+          git commit -m "Add built APK"
+          git push
