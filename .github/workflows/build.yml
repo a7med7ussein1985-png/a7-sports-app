@@ -1,0 +1,22 @@
+name: Build APK
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q A7Sports.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: 8.7 }
+      - name: Build
+        working-directory: A7Sports
+        run: gradle :app:assembleDebug --no-daemon
+        env:
+          ORG_GRADLE_PROJECT_FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A7-SPORTS-debug-apk
+          path: A7Sports/app/build/outputs/apk/debug/*.apk
