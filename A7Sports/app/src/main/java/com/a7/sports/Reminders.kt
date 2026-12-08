@@ -71,15 +71,21 @@ object Favs {
     fun toggle(c: Context, id: Int, name: String): Set<Int> {
         val s = get(c).toMutableSet()
         val e = Reminders.prefs(c).edit()
-        if (!s.add(id)) { s.remove(id); e.remove("favn_$id") } else e.putString("favn_$id", name)
+        if (!s.add(id)) { s.remove(id); e.remove("favn_$id"); e.remove("favat_$id") } else { e.putString("favn_$id", name); e.putLong("favat_$id", System.currentTimeMillis()) }
         e.putStringSet("favs", s.map { it.toString() }.toSet()).apply()
         return s
     }
-    /** Schedules the reminder for every upcoming match of a favorite team. */
+    /** When the team was added to favourites (0 if unknown). */
+    fun addedAt(c: Context, id: Int): Long = Reminders.prefs(c).getLong("favat_$id", 0L)
+    /** True when a match involves a followed team that is not muted. */
+    fun wanted(c: Context, homeId: Int, awayId: Int): Boolean {
+        val f = get(c); val mu = S.muted(c)
+        return (homeId in f && homeId !in mu) || (awayId in f && awayId !in mu)
+    }
+    /** Schedules the reminder for every upcoming match of a favorite team (muted teams are skipped). */
     fun sync(c: Context, ms: List<Match>) {
         if (!S.autoFav(c)) return
-        val f = get(c)
-        ms.filter { (it.homeId in f || it.awayId in f) && it.kickoff.time > System.currentTimeMillis() && !Reminders.isSet(c, it.id) }
+        ms.filter { wanted(c, it.homeId, it.awayId) && it.kickoff.time > System.currentTimeMillis() && !Reminders.isSet(c, it.id) }
             .forEach { Reminders.set(c, it, true) }
     }
 }

@@ -37,7 +37,7 @@ object S {
     fun timeZone(c: Context): TimeZone = tz(c).let { if (it == "auto") TimeZone.getDefault() else TimeZone.getTimeZone(it) }
     fun notif(c: Context) = p(c).getBoolean("notif", true)
     fun setNotif(c: Context, v: Boolean) = p(c).edit().putBoolean("notif", v).apply()
-    fun lead(c: Context) = p(c).getInt("lead", 30)
+    fun lead(c: Context) = p(c).getInt("lead", 15)
     fun setLead(c: Context, v: Int) = p(c).edit().putInt("lead", v).apply()
     fun tone(c: Context) = p(c).getString("tone", "")!!
     fun setTone(c: Context, v: String) = p(c).edit().putString("tone", v).apply()
@@ -60,6 +60,50 @@ object S {
     fun alerts(c: Context) = p(c).getBoolean("alerts", true)
     fun setAlerts(c: Context, v: Boolean) = p(c).edit().putBoolean("alerts", v).apply()
     fun setKey(c: Context, v: String) = p(c).edit().putString("tsdbkey", v.trim()).apply()
+
+    /** League ids the user hid from the Home screen (stored as text). */
+    fun hiddenLeagues(c: Context): Set<String> = p(c).getStringSet("hidelg", emptySet())!!.toSet()
+    fun setLeagueShown(c: Context, id: String, shown: Boolean) {
+        val s = hiddenLeagues(c).toMutableSet()
+        if (shown) s.remove(id) else s.add(id)
+        p(c).edit().putStringSet("hidelg", s).apply()
+    }
+    /** Team ids whose match alerts and reminders are muted. */
+    fun muted(c: Context): Set<Int> = p(c).getStringSet("mute", emptySet())!!.mapNotNull { it.toIntOrNull() }.toSet()
+    fun isMuted(c: Context, teamId: Int) = muted(c).contains(teamId)
+    fun setMuted(c: Context, teamId: Int, on: Boolean) {
+        val s = muted(c).toMutableSet()
+        if (on) s.add(teamId) else s.remove(teamId)
+        p(c).edit().putStringSet("mute", s.map { it.toString() }.toSet()).apply()
+    }
+    fun firstRunDone(c: Context) = p(c).getBoolean("firstrun", false)
+    fun setFirstRunDone(c: Context) = p(c).edit().putBoolean("firstrun", true).apply()
+    fun opens(c: Context) = p(c).getInt("opens", 0)
+    fun bumpOpens(c: Context): Int { val n = opens(c) + 1; p(c).edit().putInt("opens", n).apply(); return n }
+    fun rated(c: Context) = p(c).getBoolean("rated", false)
+    fun setRated(c: Context) = p(c).edit().putBoolean("rated", true).apply()
+    fun permExplained(c: Context) = p(c).getBoolean("permexp", false)
+    fun setPermExplained(c: Context) = p(c).edit().putBoolean("permexp", true).apply()
+    /** Private note for one match, stored only on this device. */
+    fun note(c: Context, matchId: Long) = p(c).getString("note$matchId", "")!!
+    fun setNote(c: Context, matchId: Long, v: String) = p(c).edit().putString("note$matchId", v.trim()).apply()
+    /** Local likes for news links (stored on this device only). */
+    fun likes(c: Context): Set<String> = p(c).getStringSet("likes", emptySet())!!.toSet()
+    fun toggleLike(c: Context, link: String): Boolean {
+        val s = likes(c).toMutableSet()
+        val on = s.add(link)
+        if (!on) s.remove(link)
+        p(c).edit().putStringSet("likes", s).apply()
+        return on
+    }
+    /** Optional extra news feed. Only http or https addresses are accepted. */
+    fun feedUrl(c: Context) = p(c).getString("feedurl", "")!!
+    fun setFeedUrl(c: Context, v: String): Boolean {
+        val t = v.trim()
+        val ok = t.isEmpty() || t.startsWith("https://") || t.startsWith("http://")
+        if (ok) p(c).edit().putString("feedurl", t).apply()
+        return ok
+    }
 
     fun wrap(c: Context): Context {
         val l = lang(c)

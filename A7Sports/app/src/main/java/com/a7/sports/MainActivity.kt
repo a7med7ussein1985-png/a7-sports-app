@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -45,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.decode.SvgDecoder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -76,13 +80,16 @@ class MainActivity : ComponentActivity() {
     override fun attachBaseContext(b: Context) { super.attachBaseContext(S.wrap(b)) }
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
+        CrashLog.install(applicationContext)
         Net.init(applicationContext)
         Img.init(applicationContext)
+        if (s == null) S.bumpOpens(this)
         Reminders.ensureChannel(this)
         S.key(this).takeIf { it.isNotBlank() }?.let { Tsdb.key = it }
         Alerts.schedule(this)
         Look.accent = S.accent(this); Look.font = S.font(this)
         Store.loadCached()
+        S.feedUrl(this).takeIf { it.isNotBlank() }?.let { NewsStore.custom = Feed(getString(R.string.custom_feed_name), it, false) }
         setContent {
             val ctx = LocalContext.current
             var mode by remember { mutableStateOf(S.theme(ctx)) }
@@ -211,12 +218,44 @@ fun Intro(onDone: () -> Unit) {
 }
 
 @Composable
-fun Logo() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+fun Logo(onClick: () -> Unit = {}) {
+    val desc = stringResource(R.string.logo_desc)
+    Row(Modifier.clickable(onClick = onClick).semantics { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
         Text("A7", fontSize = 24.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(4.dp))
         Text("SPORTS", fontSize = 24.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onBackground)
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FirstRunDialog(matches: List<Match>, onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val ar = isArabic()
+    val teams = remember(matches) {
+        matches.flatMap { listOf(Pair(it.homeId, it.home), Pair(it.awayId, it.away)) }.filter { it.first != 0 }
+            .distinctBy { it.first }.sortedBy { Names.team(it.second, ar) }.take(60)
+    }
+    var picked by remember { mutableStateOf(Favs.get(ctx)) }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(stringResource(R.string.first_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.first_text), fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        teams.forEach { (id, name) ->
+                            FilterChip(id in picked, { picked = Favs.toggle(ctx, id, name) }, { Text(Names.team(name, ar), maxLines = 1) })
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.done)) } },
+        dismissButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.skip)) } }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -228,13 +267,19 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     val locPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) locateRegion(ctx) { S.applyRegion(ctx, it) }
     }
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (!S.gpsAsked(ctx)) { S.setGpsAsked(ctx); locPerm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    fun askGps() { if (!S.gpsAsked(ctx)) { S.setGpsAsked(ctx); locPerm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) } }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { askGps() }
+    var showPerm by remember { mutableStateOf(false) }
+    var firstOpen by remember { mutableStateOf(!S.firstRunDone(ctx)) }
+    var rateOpen by remember { mutableStateOf(!S.rated(ctx) && S.opens(ctx) >= 10) }
+    var updTag by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33) { if (S.permExplained(ctx)) perm.launch(Manifest.permission.POST_NOTIFICATIONS) else showPerm = true }
+        else askGps()
+        if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locateRegion(ctx) { S.applyRegion(ctx, it) }
     }
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33) perm.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else if (!S.gpsAsked(ctx)) { S.setGpsAsked(ctx); locPerm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
-        if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locateRegion(ctx) { S.applyRegion(ctx, it) }
+        updTag = withContext(Dispatchers.IO) { try { Updates.newerTag(ctx) } catch (e: Exception) { null } }
     }
     // one shared refresh loop: cached data shows immediately, fresh data replaces it
     LaunchedEffect(Unit) {
@@ -248,6 +293,30 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
         }
     }
     BackHandler(enabled = sub != null) { sub = null }
+    if (showPerm) AlertDialog(
+        onDismissRequest = { showPerm = false; S.setPermExplained(ctx); askGps() },
+        title = { Text(stringResource(R.string.perm_title)) },
+        text = { Text(stringResource(R.string.perm_text)) },
+        confirmButton = { TextButton(onClick = { showPerm = false; S.setPermExplained(ctx); perm.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(stringResource(R.string.notif_ok)) } },
+        dismissButton = { TextButton(onClick = { showPerm = false; S.setPermExplained(ctx); askGps() }) { Text(stringResource(R.string.notif_later)) } }
+    )
+    val firstList = Store.all()
+    if (firstOpen && !showPerm && firstList.isNotEmpty()) FirstRunDialog(firstList) { firstOpen = false; S.setFirstRunDone(ctx) }
+    if (rateOpen && !showPerm && !firstOpen) AlertDialog(
+        onDismissRequest = { rateOpen = false; S.setRated(ctx) },
+        title = { Text(stringResource(R.string.rate_title)) },
+        text = { Text(stringResource(R.string.rate_text)) },
+        confirmButton = { TextButton(onClick = { rateOpen = false; S.setRated(ctx) }) { Text(stringResource(R.string.rate_yes)) } },
+        dismissButton = { TextButton(onClick = { rateOpen = false; S.setRated(ctx) }) { Text(stringResource(R.string.rate_later)) } }
+    )
+    val updNow = updTag
+    if (updNow != null && !showPerm && !firstOpen && !rateOpen) AlertDialog(
+        onDismissRequest = { updTag = null },
+        title = { Text(stringResource(R.string.update_title)) },
+        text = { Text(stringResource(R.string.update_text) + " " + updNow) },
+        confirmButton = { TextButton(onClick = { openLink(ctx, Updates.RELEASES_PAGE); updTag = null }) { Text(stringResource(R.string.update_btn)) } },
+        dismissButton = { TextButton(onClick = { updTag = null }) { Text(stringResource(R.string.cancel)) } }
+    )
     val bar = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
     val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); else -> null }
     Scaffold(
@@ -255,7 +324,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                title = { if (title != null) Text(title, fontWeight = FontWeight.Bold) else Logo() },
+                title = { if (title != null) Text(title, fontWeight = FontWeight.Bold) else Logo { tab = 0; sub = null } },
                 navigationIcon = { if (sub != null) IconButton(onClick = { sub = null }) { Icon(Icons.Default.ArrowBack, null) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground)
@@ -277,12 +346,12 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
             }
         }
     ) { pad ->
-        Column(Modifier.padding(pad)) { LiveBar { tab = 1; sub = null }; Box(Modifier.weight(1f)) {
+        Column(Modifier.padding(pad)) { LiveBar { tab = 1; sub = null }; Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             if (sub != null) when (sub) {
                 "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); else -> AboutScreen()
             } else when (tab) {
                 0 -> HomeScreen { tab = it }; 1 -> MatchesScreen(); 2 -> TablesScreen(); 3 -> NewsScreen(); else -> MoreScreen { sub = it }
             }
-        } }
+        } } }
     }
 }

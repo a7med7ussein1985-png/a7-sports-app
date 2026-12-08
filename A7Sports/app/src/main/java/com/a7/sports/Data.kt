@@ -70,6 +70,9 @@ object Api {
     private fun fd(path: String, ttl: Long, key: String = path): String =
         Net.get(Config.fdBase + path, mapOf("X-Auth-Token" to BuildConfig.FD_KEY), ttl, "fd:$key") { it.trimStart().startsWith("{") }
 
+    /** Optional text field: JSON null or blank becomes null (optString would give the word "null"). */
+    private fun nullableStr(o: JSONObject, k: String): String? = if (o.isNull(k)) null else o.optString(k).ifBlank { null }
+
     fun parseMatches(body: String): List<Match> {
         val arr = JSONObject(body).getJSONArray("matches")
         val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
@@ -81,9 +84,9 @@ object Api {
             Match(
                 m.getLong("id"), iso.parse(m.getString("utcDate"))!!, m.getString("status"),
                 h.optInt("id", 0), a.optInt("id", 0),
-                comp.optString("code"), comp.getString("name"), comp.optString("emblem").ifBlank { null },
-                h.optString("shortName", h.optString("name")), h.optString("crest").ifBlank { null },
-                a.optString("shortName", a.optString("name")), a.optString("crest").ifBlank { null },
+                comp.optString("code"), comp.getString("name"), nullableStr(comp, "emblem"),
+                h.optString("shortName", h.optString("name")), nullableStr(h, "crest"),
+                a.optString("shortName", a.optString("name")), nullableStr(a, "crest"),
                 if (ft.isNull("home")) null else ft.getInt("home"),
                 if (ft.isNull("away")) null else ft.getInt("away")
             )

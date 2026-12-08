@@ -39,6 +39,7 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
             pr.edit().putString(key, cur).apply()
             if (prev == null || prev == cur) continue
             if (m.homeId !in favs && m.awayId !in favs) continue
+            if (!Favs.wanted(c, m.homeId, m.awayId)) continue
             val h = Names.team(m.home, ar); val a = Names.team(m.away, ar)
             val ps = prev.split(":")
             val live = m.status == "IN_PLAY" || m.status == "PAUSED"
