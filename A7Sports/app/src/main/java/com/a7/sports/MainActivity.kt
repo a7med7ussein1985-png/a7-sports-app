@@ -1,0 +1,288 @@
+package com.a7.sports
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.Bundle
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.ImageLoader
+import coil.decode.SvgDecoder
+import kotlinx.coroutines.delay
+import kotlin.math.cos
+import kotlin.math.sin
+
+val Neon = Color(0xFF19F5A0)
+val Cyan = Color(0xFF22D3EE)
+object Look {
+    var accent by mutableStateOf("green")
+    var font by mutableStateOf(1f)
+    val names = listOf("green", "gold", "blue", "red", "violet")
+    fun dark(n: String) = when (n) { "gold" -> Color(0xFFFFC83D); "blue" -> Color(0xFF4DA3FF); "red" -> Color(0xFFFF6B6B); "violet" -> Color(0xFFB794FF); else -> Neon }
+    fun light(n: String) = when (n) { "gold" -> Color(0xFF9A6B00); "blue" -> Color(0xFF1565C0); "red" -> Color(0xFFC62828); "violet" -> Color(0xFF5E35B1); else -> Color(0xFF00985F) }
+}
+private fun darkScheme(n: String) = darkColorScheme(
+    primary = Look.dark(n), secondary = Cyan, background = Color(0xFF060A14), surface = Color(0xFF0F1830),
+    onPrimary = Color.Black, onBackground = Color(0xFFEAF1FF), onSurface = Color(0xFFEAF1FF), onSurfaceVariant = Color(0xFFB4C2DC), outline = Color(0xFF4A5B7A)
+)
+private fun lightScheme(n: String) = lightColorScheme(
+    primary = Look.light(n), secondary = Color(0xFF0891B2), background = Color(0xFFEFF3FA), surface = Color.White,
+    onBackground = Color(0xFF0B1220), onSurface = Color(0xFF0B1220)
+)
+
+object Img {
+    lateinit var loader: ImageLoader
+    fun init(c: Context) { loader = ImageLoader.Builder(c).components { add(SvgDecoder.Factory()) }.crossfade(true).build() }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(b: Context) { super.attachBaseContext(S.wrap(b)) }
+    override fun onCreate(s: Bundle?) {
+        super.onCreate(s)
+        Net.init(applicationContext)
+        Img.init(applicationContext)
+        Reminders.ensureChannel(this)
+        S.key(this).takeIf { it.isNotBlank() }?.let { Tsdb.key = it }
+        Alerts.schedule(this)
+        Look.accent = S.accent(this); Look.font = S.font(this)
+        Store.loadCached()
+        setContent {
+            val ctx = LocalContext.current
+            var mode by remember { mutableStateOf(S.theme(ctx)) }
+            val dark = when (mode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+            var intro by rememberSaveable { mutableStateOf(true) }
+            val scheme = if (dark) darkScheme(Look.accent) else lightScheme(Look.accent)
+            MaterialTheme(colorScheme = scheme) {
+                // Text and icons outside a Material surface default to black; set them explicitly so dark mode stays readable.
+                val dn = LocalDensity.current
+                CompositionLocalProvider(LocalContentColor provides scheme.onBackground, LocalDensity provides Density(dn.density, dn.fontScale * Look.font)) {
+                    AppBackground(dark) {
+                        if (intro) Intro { intro = false } else App(mode) { mode = it; S.setTheme(ctx, it) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Finds the nearest supported region from the last known (coarse) location. No data leaves the phone. */
+fun locateRegion(ctx: Context, onDone: (Region) -> Unit) {
+    try {
+        val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val last = listOf("network", "gps", "passive").mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } }.maxByOrNull { it.time }
+        if (last != null) { onDone(S.nearest(last.latitude, last.longitude)); return }
+        lm.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, object : LocationListener {
+            override fun onLocationChanged(l: Location) { onDone(S.nearest(l.latitude, l.longitude)) }
+            override fun onProviderEnabled(p: String) {}
+            override fun onProviderDisabled(p: String) {}
+            @Deprecated("old api") override fun onStatusChanged(p: String?, s: Int, b: Bundle?) {}
+        }, Looper.getMainLooper())
+    } catch (e: Exception) { }
+}
+
+@Composable
+fun AppBackground(dark: Boolean, content: @Composable () -> Unit) {
+    val top = if (dark) Color(0xFF04070F) else Color(0xFFF7FAFF)
+    val bottom = if (dark) Color(0xFF0B1630) else Color(0xFFDDE7F5)
+    val glowA = if (dark) Neon.copy(alpha = 0.16f) else Color(0xFF00985F).copy(alpha = 0.10f)
+    val glowB = if (dark) Cyan.copy(alpha = 0.14f) else Color(0xFF0891B2).copy(alpha = 0.08f)
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .drawBehind {
+                drawCircle(Brush.radialGradient(listOf(glowA, Color.Transparent), center = Offset(size.width * 0.95f, size.height * 0.05f), radius = size.width * 0.9f),
+                    radius = size.width * 0.9f, center = Offset(size.width * 0.95f, size.height * 0.05f))
+                drawCircle(Brush.radialGradient(listOf(glowB, Color.Transparent), center = Offset(size.width * 0.05f, size.height * 0.95f), radius = size.width * 0.9f),
+                    radius = size.width * 0.9f, center = Offset(size.width * 0.05f, size.height * 0.95f))
+                val lc = if (dark) Color.White.copy(alpha = 0.035f) else Color.Black.copy(alpha = 0.035f)
+                for (i in 0..6) {
+                    val x = size.width * (i / 6f)
+                    drawLine(lc, Offset(x, 0f), Offset(x - size.width * 0.5f, size.height), strokeWidth = 28f)
+                }
+            }
+    ) { content() }
+}
+
+private val introLogos = listOf("PL", "CL", "PD", "SA", "BL1", "FL1", "DED", "PPL", "EC").map { "https://crests.football-data.org/$it.png" } +
+    "https://r2.thesportsdb.com/images/media/league/badge/v0iz601786057987.png"
+
+@Composable
+fun Intro(onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val prog = remember { Animatable(0f) }
+    val reveal = remember { Animatable(0f) }
+    var done by remember { mutableStateOf(false) }
+    fun finish() { if (!done) { done = true; onDone() } }
+    DisposableEffect(Unit) {
+        var mp: MediaPlayer? = null
+        if (S.introSound(ctx)) {
+            try { mp = MediaPlayer.create(ctx, R.raw.a7_intro)?.apply { setVolume(0.85f, 0.85f); start() } } catch (e: Exception) { }
+        }
+        onDispose { try { mp?.stop() } catch (e: Exception) { }; try { mp?.release() } catch (e: Exception) { } }
+    }
+    LaunchedEffect(Unit) {
+        prog.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
+        reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        delay(4600)
+        finish()
+    }
+    val inf = rememberInfiniteTransition(label = "p")
+    val pulse by inf.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
+    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "spin")
+    val dens = LocalDensity.current
+    Box(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF02040A), Color(0xFF0A1530), Color(0xFF02040A))))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { finish() }
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            for (i in 0..4) {
+                drawLine(Neon.copy(alpha = 0.10f * prog.value), Offset(size.width * (0.28f * i), 0f), Offset(size.width * (0.45f + 0.28f * i), size.height), strokeWidth = 46f)
+            }
+            val c = Offset(size.width / 2, size.height * 0.40f)
+            drawCircle(Cyan.copy(alpha = 0.55f), radius = size.width * 0.40f * prog.value, center = c, style = Stroke(width = 4f))
+            drawCircle(Neon.copy(alpha = 0.30f), radius = size.width * 0.52f * prog.value, center = c, style = Stroke(width = 2f))
+            drawLine(Neon.copy(alpha = 0.35f), Offset(size.width * (0.5f - 0.5f * prog.value), c.y), Offset(size.width * (0.5f + 0.5f * prog.value), c.y), strokeWidth = 3f)
+            drawCircle(Neon.copy(alpha = 0.16f * prog.value), radius = size.width * 0.20f, center = c)
+        }
+        // league logos orbiting inside the circle
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val wPx = with(dens) { maxWidth.toPx() }; val hPx = with(dens) { maxHeight.toPx() }
+            val cx = wPx / 2; val cy = hPx * 0.40f
+            val rad = wPx * 0.40f * prog.value
+            val chip = 44.dp; val chipPx = with(dens) { chip.toPx() }
+            introLogos.forEachIndexed { i, url ->
+                val ang = Math.toRadians((spin + i * 360.0 / introLogos.size))
+                val x = cx + rad * cos(ang).toFloat() - chipPx / 2
+                val y = cy + rad * sin(ang).toFloat() - chipPx / 2
+                Box(
+                    Modifier.offset { IntOffset(x.toInt(), y.toInt()) }.size(chip).graphicsLayer { alpha = prog.value }
+                        .clip(CircleShape).background(Color.White.copy(alpha = 0.94f)).padding(7.dp),
+                    contentAlignment = Alignment.Center
+                ) { Crest(url, 30) }
+            }
+        }
+        Column(Modifier.align(Alignment.Center).offset(y = (-60).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("A7", fontSize = 96.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = Color.White,
+                modifier = Modifier.graphicsLayer { val s = 0.6f + 0.4f * reveal.value; scaleX = s; scaleY = s; alpha = reveal.value })
+            Text("SPORTS", fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 12.sp, color = Neon,
+                modifier = Modifier.graphicsLayer { alpha = reveal.value; translationY = (1f - reveal.value) * 40f })
+        }
+        Text(stringResource(R.string.tagline), Modifier.align(Alignment.BottomCenter).padding(bottom = 120.dp), fontSize = 12.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.75f * reveal.value))
+        Text(stringResource(R.string.tap_start), Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp), color = Color.White.copy(alpha = pulse * reveal.value),
+            fontSize = 14.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+fun Logo() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("A7", fontSize = 24.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(4.dp))
+        Text("SPORTS", fontSize = 24.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onBackground)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun App(themeMode: String, setTheme: (String) -> Unit) {
+    val ctx = LocalContext.current
+    var tab by remember { mutableIntStateOf(0) }
+    var sub by remember { mutableStateOf<String?>(null) }
+    val locPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) locateRegion(ctx) { S.applyRegion(ctx, it) }
+    }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (!S.gpsAsked(ctx)) { S.setGpsAsked(ctx); locPerm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33) perm.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else if (!S.gpsAsked(ctx)) { S.setGpsAsked(ctx); locPerm.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+        if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locateRegion(ctx) { S.applyRegion(ctx, it) }
+    }
+    // one shared refresh loop: cached data shows immediately, fresh data replaces it
+    LaunchedEffect(Unit) {
+        while (true) {
+            Store.refresh()
+            Favs.sync(ctx, Store.all())
+            Tsdb.refresh(S.region(ctx))
+            Favs.sync(ctx, Store.all())
+            NextMatchWidget.refresh(ctx)
+            delay(if (S.saver(ctx)) 300_000L else 60_000L)
+        }
+    }
+    BackHandler(enabled = sub != null) { sub = null }
+    val bar = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
+    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); else -> null }
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            TopAppBar(
+                title = { if (title != null) Text(title, fontWeight = FontWeight.Bold) else Logo() },
+                navigationIcon = { if (sub != null) IconButton(onClick = { sub = null }) { Icon(Icons.Default.ArrowBack, null) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground)
+            )
+        },
+        bottomBar = {
+            NavigationBar(containerColor = bar, contentColor = MaterialTheme.colorScheme.onSurface) {
+                val items = listOf(
+                    Triple(Icons.Default.Home, R.string.home, 0), Triple(Icons.Default.SportsSoccer, R.string.matches, 1),
+                    Triple(Icons.Default.Leaderboard, R.string.tables, 2), Triple(Icons.Default.Newspaper, R.string.news, 3), Triple(Icons.Default.GridView, R.string.more, 4)
+                )
+                items.forEach { (ic, label, idx) ->
+                    NavigationBarItem(tab == idx, { tab = idx; sub = null }, { Icon(ic, null) }, label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary, selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                            indicatorColor = MaterialTheme.colorScheme.primary))
+                }
+            }
+        }
+    ) { pad ->
+        Column(Modifier.padding(pad)) { LiveBar { tab = 1; sub = null }; Box(Modifier.weight(1f)) {
+            if (sub != null) when (sub) {
+                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); else -> AboutScreen()
+            } else when (tab) {
+                0 -> HomeScreen { tab = it }; 1 -> MatchesScreen(); 2 -> TablesScreen(); 3 -> NewsScreen(); else -> MoreScreen { sub = it }
+            }
+        } }
+    }
+}
