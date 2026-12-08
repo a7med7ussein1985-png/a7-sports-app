@@ -326,7 +326,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
         topBar = {
             TopAppBar(
                 title = { if (title != null) Text(title, fontWeight = FontWeight.Bold) else Logo { tab = 0; sub = null } },
-                navigationIcon = { if (sub != null) IconButton(onClick = { sub = null }) { Icon(Icons.Default.ArrowBack, null) } },
+                navigationIcon = { if (sub != null) IconButton(onClick = { sub = null }) { Icon(Icons.Default.ArrowBack, stringResource(R.string.back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, titleContentColor = MaterialTheme.colorScheme.onBackground,
                     navigationIconContentColor = MaterialTheme.colorScheme.onBackground)
             )

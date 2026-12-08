@@ -395,7 +395,8 @@ fun MatchesScreen() {
     var q by remember { mutableStateOf("") }
     val l = if (q.isBlank()) all.filter { day.format(it.kickoff) == d } else all.filter {
         val k = q.trim().lowercase()
-        it.home.lowercase().contains(k) || it.away.lowercase().contains(k) || Names.team(it.home, true).contains(k) || Names.team(it.away, true).contains(k)
+        it.home.lowercase().contains(k) || it.away.lowercase().contains(k) || Names.team(it.home, true).contains(k) || Names.team(it.away, true).contains(k) ||
+            it.compName.lowercase().contains(k) || compLabel(it, ar).lowercase().contains(k)
     }
     val waiting = Store.fd == null && Tsdb.matches.isEmpty() && !Store.fdError
     val scope = rememberCoroutineScope()

@@ -11,7 +11,7 @@
     <string name="where_to_watch">Where to watch</string>
     <string name="satellite">Satellite</string>
     <string name="frequency">Frequency</string>
-    <string name="kickoff_soon">Kick-off in 30 minutes</string>
+    <string name="kickoff_soon">Kick-off is coming soon</string>
     <string name="error_load">Could not load data. Check your connection and API key.</string>
     <string name="lang">العربية</string>
     <string name="tables">Tables</string>
@@ -88,7 +88,7 @@
     <string name="form">Recent form</string>
     <string name="no_data">No data yet</string>
     <string name="pred_note">Pick 1, X or 2 on a match before kick-off. Scored when the match finishes (matches from the last few days).</string>
-    <string name="search_hint">Search team</string>
+    <string name="search_hint">Search team or league</string>
     <string name="look">Look</string>
     <string name="accent">Accent colour</string>
     <string name="c_green">Green</string>
@@ -107,7 +107,7 @@
     <string name="alert_start">Kick-off</string>
     <string name="alert_goal">Goal</string>
     <string name="alerts_toggle">Live alerts for my teams</string>
-    <string name="alerts_note">Goals, kick-off and full time. Checked about every 15 minutes in the background (free, not instant). Turn on battery optimisation exceptions if your phone stops it.</string>
+    <string name="alerts_note">Goals, kick-off, full time and new headlines about your teams. Checked about every 15 minutes in the background (free, not instant). Turn on battery optimisation exceptions if your phone stops it.</string>
     <string name="like">Like</string>
     <string name="unlike">Unlike</string>
     <string name="read_aloud">Read aloud</string>
@@ -197,4 +197,6 @@
     <string name="restore_done">Settings loaded. Close and open the app to see every change</string>
     <string name="restore_failed">That file is not a valid settings file</string>
     <string name="trivia_title">Football fact of the day</string>
+    <string name="back">Back</string>
+    <string name="news_alert_title">New news about your team</string>
 </resources>

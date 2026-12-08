@@ -51,9 +51,33 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
             } ?: continue
             Reminders.alert(c, (m.id % 1_000_000).toInt() + 5, title + "  " + h + " " + (m.homeScore ?: 0) + " - " + (m.awayScore ?: 0) + " " + a, compLabel(m, ar))
         }
+        try { newsAlerts(c, favs) } catch (e: Exception) { }
         NextMatchWidget.refresh(c)
         return Result.success()
     }
+}
+
+/**
+ * Alerts for new headlines that name a followed team. The first run only records the headlines already in the feeds,
+ * so the member does not get a burst of old news. Up to 300 links are remembered on the device.
+ */
+private suspend fun newsAlerts(c: Context, favs: Set<Int>) {
+    if (favs.isEmpty()) return
+    val names = favs.flatMap { id -> val n = Favs.name(c, id); if (n.isBlank()) emptyList<String>() else listOf(n, Names.team(n, true)) }
+    if (names.isEmpty()) return
+    val feeds = FEEDS + listOfNotNull(S.feedUrl(c).takeIf { it.isNotBlank() }?.let { Feed(c.getString(R.string.custom_feed_name), it, false) })
+    val items: List<NewsItem> = try { loadNews(feeds) } catch (e: Exception) { return }
+    if (items.isEmpty()) return
+    val pr = Reminders.prefs(c)
+    val first = !pr.contains("news_seen")
+    val seen = (pr.getString("news_seen", "") ?: "").split("\n").filter { it.isNotBlank() }
+    val fresh = items.filter { it.link !in seen }
+    if (!first) {
+        fresh.filter { mentionsTeam(it.title, names) }.take(3).forEach { n ->
+            Reminders.alert(c, (n.link.hashCode() and 0x3fffffff) % 1_000_000 + 3_000_000, c.getString(R.string.news_alert_title), n.title)
+        }
+    }
+    pr.edit().putString("news_seen", (seen + fresh.map { it.link }).takeLast(300).joinToString("\n")).apply()
 }
 
 class NextMatchWidget : AppWidgetProvider() {

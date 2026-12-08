@@ -11,7 +11,7 @@
     <string name="where_to_watch">أين تشاهد</string>
     <string name="satellite">القمر الصناعي</string>
     <string name="frequency">التردد</string>
-    <string name="kickoff_soon">تبدأ المباراة بعد 30 دقيقة</string>
+    <string name="kickoff_soon">المباراة قربت تبدأ</string>
     <string name="error_load">تعذر تحميل البيانات. تحقق من الاتصال ومفتاح الـ API.</string>
     <string name="lang">English</string>
     <string name="tables">الترتيب</string>
@@ -88,7 +88,7 @@
     <string name="form">آخر النتائج</string>
     <string name="no_data">لا توجد بيانات بعد</string>
     <string name="pred_note">اختار 1 أو X أو 2 قبل المباراة. بتتحسب لما تخلص (مباريات آخر كام يوم).</string>
-    <string name="search_hint">ابحث عن فريق</string>
+    <string name="search_hint">ابحث عن فريق أو دوري</string>
     <string name="look">المظهر</string>
     <string name="accent">اللون الأساسي</string>
     <string name="c_green">أخضر</string>
@@ -107,7 +107,7 @@
     <string name="alert_start">بداية المباراة</string>
     <string name="alert_goal">جول</string>
     <string name="alerts_toggle">تنبيهات مباشرة لفرقي</string>
-    <string name="alerts_note">أهداف وبداية ونهاية المباراة. بيتشيك كل 15 دقيقة تقريبا في الخلفية (مجاني، مش لحظي). لو الموبايل بيوقفه استثني التطبيق من توفير البطارية.</string>
+    <string name="alerts_note">أهداف وبداية ونهاية المباراة وأخبار جديدة عن فرقك. بيتشيك كل 15 دقيقة تقريبا في الخلفية (مجاني، مش لحظي). لو الموبايل بيوقفه استثني التطبيق من توفير البطارية.</string>
     <string name="like">أعجبني</string>
     <string name="unlike">إلغاء الإعجاب</string>
     <string name="read_aloud">اقرأ بصوت عالي</string>
@@ -197,4 +197,6 @@
     <string name="restore_done">الإعدادات اتحمّلت. اقفل التطبيق وافتحه تاني عشان تشوف كل التغييرات</string>
     <string name="restore_failed">الملف ده مش ملف إعدادات صالح</string>
     <string name="trivia_title">معلومة كروية النهارده</string>
+    <string name="back">رجوع</string>
+    <string name="news_alert_title">خبر جديد عن فريقك</string>
 </resources>
