@@ -54,6 +54,9 @@ object S {
     fun setFont(c: Context, v: Float) = p(c).edit().putFloat("font", v).apply()
     fun saver(c: Context) = p(c).getBoolean("saver", false)
     fun setSaver(c: Context, v: Boolean) = p(c).edit().putBoolean("saver", v).apply()
+    /** When true, news images are never loaded or shown. */
+    fun hideImages(c: Context) = p(c).getBoolean("noimg", false)
+    fun setHideImages(c: Context, v: Boolean) = p(c).edit().putBoolean("noimg", v).apply()
     fun pred(c: Context, id: Long) = p(c).getString("pr$id", "")!!
     fun setPred(c: Context, id: Long, v: String) = p(c).edit().putString("pr$id", v).apply()
     fun allPreds(c: Context): Map<Long, String> = p(c).all.filterKeys { it.startsWith("pr") && it.drop(2).toLongOrNull() != null }.entries.associate { it.key.drop(2).toLong() to it.value.toString() }
@@ -78,6 +81,8 @@ object S {
     }
     fun firstRunDone(c: Context) = p(c).getBoolean("firstrun", false)
     fun setFirstRunDone(c: Context) = p(c).edit().putBoolean("firstrun", true).apply()
+    fun tourDone(c: Context) = p(c).getBoolean("tour", false)
+    fun setTourDone(c: Context) = p(c).edit().putBoolean("tour", true).apply()
     fun opens(c: Context) = p(c).getInt("opens", 0)
     fun bumpOpens(c: Context): Int { val n = opens(c) + 1; p(c).edit().putInt("opens", n).apply(); return n }
     fun rated(c: Context) = p(c).getBoolean("rated", false)

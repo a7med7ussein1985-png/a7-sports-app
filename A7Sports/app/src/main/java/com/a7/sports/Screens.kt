@@ -9,6 +9,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -137,8 +138,12 @@ fun StarBtn(id: Int, favs: Set<Int>, onToggle: (Int) -> Unit) {
 fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick: () -> Unit) {
     val ctx = LocalContext.current
     val time = S.df(ctx, "HH:mm").format(m.kickoff)
+    // The score grows a little and settles back whenever it changes (the first value shown does not animate).
+    val bump = remember { Animatable(1f) }
+    val seen = remember { BooleanArray(1) }
+    LaunchedEffect(m.homeScore, m.awayScore) { if (seen[0]) { bump.snapTo(1.35f); bump.animateTo(1f) } else seen[0] = true }
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Crest(m.homeLogo); Spacer(Modifier.width(8.dp)); Text(teamName(m.home), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -153,7 +158,8 @@ fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick:
             Spacer(Modifier.width(8.dp))
             if (m.homeScore != null && m.awayScore != null) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${m.homeScore}", fontWeight = FontWeight.Bold, fontSize = 18.sp); Spacer(Modifier.height(4.dp)); Text("${m.awayScore}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    val scoreMod = Modifier.graphicsLayer { scaleX = bump.value; scaleY = bump.value }
+                    Text("${m.homeScore}", scoreMod, fontWeight = FontWeight.Bold, fontSize = 18.sp); Spacer(Modifier.height(4.dp)); Text("${m.awayScore}", scoreMod, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     if (isLive(m)) {
                         val a by rememberInfiniteTransition(label = "live").animateFloat(0.4f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "la")
                         Text("LIVE", color = MaterialTheme.colorScheme.primary.copy(alpha = a), fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -335,6 +341,7 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     val loading = Store.fd == null && Tsdb.matches.isEmpty() && !Store.fdError
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } }
+        item { TriviaCard() }
         if (live.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.live_now)) }
             items(live, key = { "l${it.id}" }) { MatchCard(it, favs, toggle) { selected = it } }
@@ -378,6 +385,8 @@ fun MatchesScreen() {
     var league by remember { mutableStateOf<String?>(null) }
     var onlyFav by remember { mutableStateOf(false) }
     val (favs, toggle) = rememberFavs()
+    var tick by remember { mutableStateOf(System.currentTimeMillis()) } // refreshed every 30 s for the countdown
+    LaunchedEffect(Unit) { while (true) { delay(30_000L); tick = System.currentTimeMillis() } }
     val tz = S.timeZone(ctx)
     val day = S.df(ctx, "yyyy-MM-dd")
     val cal = Calendar.getInstance(tz).apply { add(Calendar.DAY_OF_YEAR, offset) }
@@ -437,7 +446,13 @@ fun MatchesScreen() {
                             Text(compLabel(ms.first(), ar), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         }
                     }
-                    items(ms, key = { it.id }) { m -> MatchCard(m, favs, toggle) { selected = m } }
+                    items(ms, key = { it.id }) { m ->
+                        val mins = ((m.kickoff.time - tick) / 60_000L).coerceAtLeast(0)
+                        Column {
+                            if (m.kickoff.time > tick) Text(stringResource(R.string.starts_in) + " " + (if (mins >= 60) "${mins / 60}${stringResource(R.string.h_short)} " else "") + "${mins % 60}${stringResource(R.string.m_short)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            MatchCard(m, favs, toggle) { selected = m }
+                        }
+                    }
                 }
             }
         }
@@ -541,19 +556,23 @@ fun TablesScreen() {
 }
 
 @Composable
-fun NewsCard(n: NewsItem) {
+fun NewsCard(n: NewsItem, onSavedChange: () -> Unit = {}) {
     val ctx = LocalContext.current
     var ask by remember { mutableStateOf(false) }
     var liked by remember(n.link) { mutableStateOf(S.likes(ctx).contains(n.link)) }
+    var saved by remember(n.link) { mutableStateOf(SavedNews.has(ctx, n.link)) }
     Card(Modifier.fillMaxWidth().clickable { ask = true }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (n.image != null && !S.saver(ctx)) { AsyncImage(model = n.image, contentDescription = null, imageLoader = Img.loader, modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.width(10.dp)) }
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (n.image != null && !S.saver(ctx) && !S.hideImages(ctx)) { AsyncImage(model = n.image, contentDescription = null, imageLoader = Img.loader, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.width(10.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(n.title, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(n.source + "  " + n.date.take(22), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row {
                     IconButton(onClick = { liked = S.toggleLike(ctx, n.link) }) {
                         Icon(if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = stringResource(if (liked) R.string.unlike else R.string.like))
+                    }
+                    IconButton(onClick = { saved = SavedNews.toggle(ctx, n); onSavedChange() }) {
+                        Icon(if (saved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, contentDescription = stringResource(if (saved) R.string.unsave_news else R.string.save_news))
                     }
                     IconButton(onClick = { Speech.say(ctx, n.title) }) {
                         Icon(Icons.Default.VolumeUp, contentDescription = stringResource(R.string.read_aloud))
@@ -578,6 +597,8 @@ fun NewsScreen() {
     var cat by remember { mutableIntStateOf(0) } // 0 all, 1 local, 2 world
     var src by remember { mutableStateOf<String?>(null) }
     var topic by remember { mutableStateOf<String?>(null) } // transfer, injury, match
+    var mine by remember { mutableStateOf(false) } // only headlines that mention a followed team
+    val teamNames = remember { Favs.get(ctx).flatMap { id -> val nm = Favs.name(ctx, id); listOf(nm, Names.team(nm, true)) }.filter { it.isNotBlank() }.distinct() }
     LaunchedEffect(Unit) { NewsStore.loadCached(); NewsStore.refresh(true) }
     val news = NewsStore.items
     val pool = NewsStore.feeds().filter { cat == 0 || (cat == 1) == it.local }
@@ -592,13 +613,14 @@ fun NewsScreen() {
             item { FilterChip(topic == "transfer", { topic = if (topic == "transfer") null else "transfer" }, { Text(stringResource(R.string.topic_transfer)) }) }
             item { FilterChip(topic == "injury", { topic = if (topic == "injury") null else "injury" }, { Text(stringResource(R.string.topic_injury)) }) }
             item { FilterChip(topic == "match", { topic = if (topic == "match") null else "match" }, { Text(stringResource(R.string.topic_match)) }) }
+            item { FilterChip(mine, { mine = !mine }, { Text(stringResource(R.string.my_teams)) }) }
         }
         LazyRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(pool) { f -> FilterChip(src == f.name, { src = if (src == f.name) null else f.name }, { Text(f.name) }) }
         }
         if (NewsStore.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 12.dp))
         val names = pool.map { it.name }.toSet()
-        val l = news?.filter { it.source in names && (src == null || it.source == src) && (topic == null || newsCategory(it.title) == topic) }
+        val l = news?.filter { it.source in names && (src == null || it.source == src) && (topic == null || newsCategory(it.title) == topic) && (!mine || mentionsTeam(it.title, teamNames)) }
         when {
             l == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             l.isEmpty() -> Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -617,6 +639,7 @@ fun NewsScreen() {
 fun MoreScreen(open: (String) -> Unit) {
     val items = listOf(
         Triple(Icons.Default.Tv, R.string.channels, "channels"), Triple(Icons.Default.Star, R.string.my_teams, "favs"), Triple(Icons.Default.EmojiEvents, R.string.predictions, "preds"),
+        Triple(Icons.Default.Bookmark, R.string.saved_news, "saved"),
         Triple(Icons.Default.Settings, R.string.settings, "settings"), Triple(Icons.Default.Info, R.string.about, "about")
     )
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -640,17 +663,26 @@ fun FavsScreen() {
     var mutes by remember { mutableStateOf(S.muted(ctx)) }
     if (favs.isEmpty()) { Box(Modifier.fillMaxSize(), Alignment.Center) { Text(stringResource(R.string.no_favs), Modifier.padding(24.dp)) }; return }
     val now = System.currentTimeMillis()
+    var order by remember(favs) { mutableStateOf(Favs.ordered(ctx, favs)) }
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(favs.toList()) { id ->
+        items(order) { id ->
             val nm = Favs.name(ctx, id)
             val since = Favs.addedAt(ctx, id)
             val muted = id in mutes
+            val pos = order.indexOf(id)
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(Names.team(nm.ifBlank { "#$id" }, ar), fontWeight = FontWeight.SemiBold)
+                        if (since > 0) Text(stringResource(R.string.since_date, S.df(ctx, "d/M/yyyy").format(java.util.Date(since))), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (since > 0 && now - since >= 30L * 24 * 3600_000L) Text(stringResource(R.string.badge_days), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                         if (muted) Text(stringResource(R.string.muted_note), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { Favs.move(ctx, order, id, true); order = Favs.ordered(ctx, favs) }, enabled = pos > 0) {
+                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.move_up))
+                    }
+                    IconButton(onClick = { Favs.move(ctx, order, id, false); order = Favs.ordered(ctx, favs) }, enabled = pos < order.size - 1) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.move_down))
                     }
                     IconButton(onClick = { S.setMuted(ctx, id, !muted); mutes = S.muted(ctx) }) {
                         Icon(if (muted) Icons.Default.NotificationsOff else Icons.Default.Notifications, contentDescription = stringResource(if (muted) R.string.unmute else R.string.mute))
@@ -663,6 +695,16 @@ fun FavsScreen() {
 }
 
 @Composable
+fun SavedScreen() {
+    val ctx = LocalContext.current
+    var list by remember { mutableStateOf(SavedNews.list(ctx)) }
+    if (list.isEmpty()) { Box(Modifier.fillMaxSize(), Alignment.Center) { Text(stringResource(R.string.saved_empty), Modifier.padding(24.dp)) }; return }
+    LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(list, key = { it.link }) { n -> NewsCard(n) { list = SavedNews.list(ctx) } }
+    }
+}
+
+@Composable
 fun AboutScreen() {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("A7 SPORTS", fontWeight = FontWeight.Black, fontSize = 22.sp, color = MaterialTheme.colorScheme.primary) }
@@ -670,6 +712,21 @@ fun AboutScreen() {
         item { Text(stringResource(R.string.about_text), fontSize = 14.sp) }
         item { Text(stringResource(R.string.sources_list), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Text(stringResource(R.string.channels_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item {
+            Section(stringResource(R.string.privacy_title)) { Text(stringResource(R.string.privacy_text), fontSize = 13.sp) }
+        }
+        item {
+            Section(stringResource(R.string.faq_title)) {
+                Text(stringResource(R.string.faq_q1), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(stringResource(R.string.faq_a1), fontSize = 13.sp)
+                Text(stringResource(R.string.faq_q2), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(stringResource(R.string.faq_a2), fontSize = 13.sp)
+                Text(stringResource(R.string.faq_q3), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(stringResource(R.string.faq_a3), fontSize = 13.sp)
+                Text(stringResource(R.string.faq_q4), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(stringResource(R.string.faq_a4), fontSize = 13.sp)
+            }
+        }
     }
 }
 
@@ -782,6 +839,27 @@ fun SettingsScreen(themeMode: String, setTheme: (String) -> Unit) {
             }
         }
         item {
+            val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                if (uri != null) {
+                    val ok = try { ctx.contentResolver.openOutputStream(uri)?.use { it.write(Backup.export(ctx).toByteArray()) }; true } catch (e: Exception) { false }
+                    android.widget.Toast.makeText(ctx, if (ok) R.string.backup_done else R.string.backup_failed, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) {
+                    val n = try { Backup.restore(ctx, ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: "") } catch (e: Exception) { -1 }
+                    android.widget.Toast.makeText(ctx, if (n < 0) R.string.restore_failed else R.string.restore_done, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            Section(stringResource(R.string.backup_title)) {
+                Text(stringResource(R.string.backup_note), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { saveLauncher.launch("a7-settings.json") }) { Text(stringResource(R.string.backup_save)) }
+                    OutlinedButton(onClick = { openLauncher.launch(arrayOf("application/json", "text/plain")) }) { Text(stringResource(R.string.backup_restore)) }
+                }
+            }
+        }
+        item {
             Section(stringResource(R.string.theme)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("dark" to R.string.theme_dark, "light" to R.string.theme_light, "sys" to R.string.theme_sys).forEach { (k, n) ->
@@ -811,6 +889,11 @@ fun SettingsScreen(themeMode: String, setTheme: (String) -> Unit) {
                     Switch(saver, { saver = it; S.setSaver(ctx, it) })
                 }
                 Text(stringResource(R.string.data_saver_note), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                var noImg by remember { mutableStateOf(S.hideImages(ctx)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.hide_images), Modifier.weight(1f))
+                    Switch(noImg, { noImg = it; S.setHideImages(ctx, it) })
+                }
             }
         }
         item {

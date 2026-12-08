@@ -40,3 +40,9 @@ fun newsCategory(title: String): String? {
         else -> null
     }
 }
+
+/** True when the headline mentions one of the team names (case-insensitive; names under 3 characters are ignored). */
+fun mentionsTeam(title: String, names: List<String>): Boolean {
+    val t = title.lowercase()
+    return names.any { n -> val k = n.trim().lowercase(); k.length >= 3 && t.contains(k) }
+}

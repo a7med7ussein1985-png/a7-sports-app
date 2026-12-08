@@ -95,13 +95,14 @@ class MainActivity : ComponentActivity() {
             var mode by remember { mutableStateOf(S.theme(ctx)) }
             val dark = when (mode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
             var intro by rememberSaveable { mutableStateOf(true) }
+            var tour by rememberSaveable { mutableStateOf(!S.tourDone(ctx)) }
             val scheme = if (dark) darkScheme(Look.accent) else lightScheme(Look.accent)
             MaterialTheme(colorScheme = scheme) {
                 // Text and icons outside a Material surface default to black; set them explicitly so dark mode stays readable.
                 val dn = LocalDensity.current
                 CompositionLocalProvider(LocalContentColor provides scheme.onBackground, LocalDensity provides Density(dn.density, dn.fontScale * Look.font)) {
                     AppBackground(dark) {
-                        if (intro) Intro { intro = false } else App(mode) { mode = it; S.setTheme(ctx, it) }
+                        if (intro) Intro { intro = false } else if (tour) TourScreen { tour = false } else App(mode) { mode = it; S.setTheme(ctx, it) }
                     }
                 }
             }
@@ -318,7 +319,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
         dismissButton = { TextButton(onClick = { updTag = null }) { Text(stringResource(R.string.cancel)) } }
     )
     val bar = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); else -> null }
+    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); "saved" -> stringResource(R.string.saved_news); else -> null }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -348,7 +349,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     ) { pad ->
         Column(Modifier.padding(pad)) { LiveBar { tab = 1; sub = null }; Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             if (sub != null) when (sub) {
-                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); else -> AboutScreen()
+                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); "saved" -> SavedScreen(); else -> AboutScreen()
             } else when (tab) {
                 0 -> HomeScreen { tab = it }; 1 -> MatchesScreen(); 2 -> TablesScreen(); 3 -> NewsScreen(); else -> MoreScreen { sub = it }
             }

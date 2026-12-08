@@ -77,6 +77,19 @@ object Favs {
     }
     /** When the team was added to favourites (0 if unknown). */
     fun addedAt(c: Context, id: Int): Long = Reminders.prefs(c).getLong("favat_$id", 0L)
+    /** The followed teams in the saved order (teams with no saved place go last, by id). */
+    fun ordered(c: Context, ids: Set<Int>): List<Int> {
+        val saved = (Reminders.prefs(c).getString("favorder", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }
+        return ids.sortedWith(compareBy<Int>({ val i = saved.indexOf(it); if (i < 0) Int.MAX_VALUE else i }, { it }))
+    }
+    /** Moves one followed team up (up = true) or down in the saved order. */
+    fun move(c: Context, current: List<Int>, id: Int, up: Boolean) {
+        val l = current.toMutableList()
+        val i = l.indexOf(id); val j = if (up) i - 1 else i + 1
+        if (i < 0 || j !in l.indices) return
+        java.util.Collections.swap(l, i, j)
+        Reminders.prefs(c).edit().putString("favorder", l.joinToString(",")).apply()
+    }
     /** True when a match involves a followed team that is not muted. */
     fun wanted(c: Context, homeId: Int, awayId: Int): Boolean {
         val f = get(c); val mu = S.muted(c)

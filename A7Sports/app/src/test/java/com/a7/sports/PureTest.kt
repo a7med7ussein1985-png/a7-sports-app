@@ -38,4 +38,12 @@ class PureTest {
         assertEquals("match", newsCategory("Match report and highlights"))
         assertNull(newsCategory("Weather update for fans"))
     }
+
+    @Test fun mentionsTeamFindsFollowedName() {
+        assertTrue(mentionsTeam("Arsenal win again", listOf("Arsenal")))
+        assertTrue(mentionsTeam("ARSENAL win again", listOf("arsenal")))
+        assertFalse(mentionsTeam("Chelsea draw", listOf("Arsenal")))
+        assertFalse(mentionsTeam("Ab news", listOf("ab")))
+        assertFalse(mentionsTeam("anything", emptyList()))
+    }
 }
