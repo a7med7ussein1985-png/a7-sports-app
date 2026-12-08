@@ -59,6 +59,8 @@
     <string name="home">الرئيسية</string>
     <string name="more">المزيد</string>
     <string name="my_teams">فرقي</string>
+    <string name="fav_add">أضف الفريق لفرقي</string>
+    <string name="fav_remove">شيل الفريق من فرقي</string>
     <string name="about">عن التطبيق</string>
     <string name="live_now">مباشر الآن</string>
     <string name="next_up">المباريات القادمة</string>

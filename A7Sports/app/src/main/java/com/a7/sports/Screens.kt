@@ -2,6 +2,7 @@ package com.a7.sports
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -81,6 +82,11 @@ fun compLabel(m: Match, ar: Boolean): String {
 
 fun isLive(m: Match) = m.status == "IN_PLAY" || m.status == "PAUSED"
 
+/** Opens a web link; if no app can handle it, the app just does nothing instead of crashing. */
+fun openLink(ctx: Context, url: String) {
+    try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { }
+}
+
 /** News shared by Home and News: cached copy shows first, then the live feeds replace it. */
 object NewsStore {
     var items by mutableStateOf<List<NewsItem>?>(null)
@@ -117,7 +123,7 @@ fun SectionTitle(text: String) {
 @Composable
 fun StarBtn(id: Int, favs: Set<Int>, onToggle: (Int) -> Unit) {
     IconButton(onClick = { if (id != 0) onToggle(id) }, modifier = Modifier.size(32.dp)) {
-        Icon(if (id in favs) Icons.Default.Star else Icons.Default.StarBorder, null,
+        Icon(if (id in favs) Icons.Default.Star else Icons.Default.StarBorder, stringResource(if (id in favs) R.string.fav_remove else R.string.fav_add),
             tint = if (id in favs) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
     }
 }
@@ -198,7 +204,7 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
                 }
                 OutlinedButton(onClick = {
                     val q = URLEncoder.encode("${m.home} vs ${m.away} highlights", "UTF-8")
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$q")))
+                    openLink(ctx, "https://www.youtube.com/results?search_query=$q")
                 }) { Icon(Icons.Default.PlayCircle, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.highlights)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -214,7 +220,7 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
                         .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, m.kickoff.time + 110 * 60_000L)
                     try { ctx.startActivity(i) } catch (e: Exception) { }
                 }) { Icon(Icons.Default.Event, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.add_calendar)) }
-                TextButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.scorebat.com/"))) }) { Text(stringResource(R.string.video_hub)) }
+                TextButton(onClick = { openLink(ctx, "https://www.scorebat.com/") }) { Text(stringResource(R.string.video_hub)) }
             }
         }
     }
@@ -498,7 +504,7 @@ fun TablesScreen() {
 @Composable
 fun NewsCard(n: NewsItem) {
     val ctx = LocalContext.current
-    Card(Modifier.fillMaxWidth().clickable { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(n.link))) }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
+    Card(Modifier.fillMaxWidth().clickable { openLink(ctx, n.link) }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (n.image != null && !S.saver(ctx)) { AsyncImage(model = n.image, contentDescription = null, imageLoader = Img.loader, modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.width(10.dp)) }
             Column(Modifier.weight(1f)) {

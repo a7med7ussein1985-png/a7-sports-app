@@ -59,6 +59,8 @@
     <string name="home">Home</string>
     <string name="more">More</string>
     <string name="my_teams">My teams</string>
+    <string name="fav_add">Add this team to my teams</string>
+    <string name="fav_remove">Remove this team from my teams</string>
     <string name="about">About</string>
     <string name="live_now">Live now</string>
     <string name="next_up">Next up</string>

@@ -210,8 +210,9 @@ object Tsdb {
                 hs == null || st == "NS" || st.isBlank() || st == "null" || st.contains("Not Started", true) -> "TIMED"
                 else -> "IN_PLAY"
             }
+            val eventId = e.optString("idEvent").toLongOrNull() ?: continue
             out += Match(
-                ID_OFFSET + e.optString("idEvent").toLong(), k, status,
+                ID_OFFSET + eventId, k, status,
                 10_000_000 + (e.optString("idHomeTeam").toIntOrNull() ?: 0), 10_000_000 + (e.optString("idAwayTeam").toIntOrNull() ?: 0),
                 "T" + lg.id, lg.en, e.optString("strLeagueBadge").ifBlank { null },
                 e.optString("strHomeTeam"), e.optString("strHomeTeamBadge").ifBlank { null },
