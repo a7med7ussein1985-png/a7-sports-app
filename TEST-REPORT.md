@@ -31,7 +31,7 @@ The release build also runs Gradle's release lint pass, which reported nothing f
 
 An installable debug build of this branch is committed by CI at
 https://github.com/a7med7ussein1985-png/a7-sports-app/raw/enhancements/all-features/out/A7-SPORTS.apk
-(17,827,935 bytes, same SHA-256 as above). It is debug-signed, so the phone has to remove the current app before installing it, and favourites have to be saved from Settings, Backup, Save first and restored afterwards.
+The size and SHA-256 above belong to commit `4bd9eb5`; every push rebuilds this file, so its hash changes with each build. It is debug-signed, so the phone has to remove the current app before installing it, and favourites have to be saved from Settings, Backup, Save first and restored afterwards.
 
 ## Not run, and why
 
