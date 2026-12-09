@@ -223,4 +223,7 @@
     <string name="status_live">LIVE</string>
     <string name="widget_empty_note">No fixtures loaded yet</string>
     <string name="widget_offline_note">Offline, showing saved fixtures</string>
+    <string name="pred_right">Your pick was right</string>
+    <string name="pred_wrong">Your pick was wrong</string>
+    <string name="tour_privacy_text">No account, no ads and no analytics. Your teams and settings stay on this phone, and nothing about you is sent anywhere.</string>
 </resources>

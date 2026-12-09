@@ -128,7 +128,7 @@ fun SectionTitle(text: String) {
 
 @Composable
 fun StarBtn(id: Int, favs: Set<Int>, onToggle: (Int) -> Unit) {
-    IconButton(onClick = { if (id != 0) onToggle(id) }, modifier = Modifier.size(32.dp)) {
+    IconButton(onClick = { if (id != 0) onToggle(id) }, modifier = Modifier.size(MinTouch)) {
         Icon(if (id in favs) Icons.Default.Star else Icons.Default.StarBorder, stringResource(if (id in favs) R.string.fav_remove else R.string.fav_add),
             tint = if (id in favs) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), modifier = Modifier.size(20.dp))
     }
@@ -139,9 +139,11 @@ fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick:
     val ctx = LocalContext.current
     val time = S.df(ctx, "HH:mm").format(m.kickoff)
     // The score grows a little and settles back whenever it changes (the first value shown does not animate).
+    // Members who turn animations off in the phone settings get no movement at all.
+    val motion = remember { reducedMotion() }
     val bump = remember { Animatable(1f) }
     val seen = remember { BooleanArray(1) }
-    LaunchedEffect(m.homeScore, m.awayScore) { if (seen[0]) { bump.snapTo(1.35f); bump.animateTo(1f) } else seen[0] = true }
+    LaunchedEffect(m.homeScore, m.awayScore) { if (seen[0] && !motion) { bump.snapTo(1.35f); bump.animateTo(1f) } else seen[0] = true }
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -161,8 +163,8 @@ fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick:
                     val scoreMod = Modifier.graphicsLayer { scaleX = bump.value; scaleY = bump.value }
                     Text("${m.homeScore}", scoreMod, fontWeight = FontWeight.Bold, fontSize = 18.sp); Spacer(Modifier.height(4.dp)); Text("${m.awayScore}", scoreMod, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     if (isLive(m)) {
-                        val a by rememberInfiniteTransition(label = "live").animateFloat(0.4f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "la")
-                        Text(stringResource(R.string.status_live), color = MaterialTheme.colorScheme.primary.copy(alpha = a), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        val pulse = if (motion) null else rememberInfiniteTransition(label = "live").animateFloat(0.4f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "la")
+                        Text(stringResource(R.string.status_live), color = MaterialTheme.colorScheme.primary.copy(alpha = pulse?.value ?: 1f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     if (m.status == "FINISHED") Text(stringResource(R.string.status_ft), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
@@ -321,7 +323,7 @@ fun PredsScreen() {
                         Text(if (r != null) "${m.homeScore} - ${m.awayScore}" else S.df(ctx, "EEE d/M HH:mm").format(m.kickoff), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(p, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    if (r != null) Icon(if (r == p) Icons.Default.CheckCircle else Icons.Default.Cancel, null, tint = if (r == p) Color(0xFF2E9E5B) else Color(0xFFD64545), modifier = Modifier.padding(start = 8.dp))
+                    if (r != null) Icon(if (r == p) Icons.Default.CheckCircle else Icons.Default.Cancel, stringResource(if (r == p) R.string.pred_right else R.string.pred_wrong), tint = if (r == p) Color(0xFF2E9E5B) else Color(0xFFD64545), modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }

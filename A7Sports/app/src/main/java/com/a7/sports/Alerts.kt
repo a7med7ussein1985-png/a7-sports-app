@@ -7,8 +7,10 @@ import android.content.Context
 import android.app.PendingIntent
 import android.content.Intent
 import android.widget.RemoteViews
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -18,7 +20,12 @@ import java.util.concurrent.TimeUnit
 object Alerts {
     fun schedule(c: Context) {
         val wm = WorkManager.getInstance(c)
-        if (S.alerts(c)) wm.enqueueUniquePeriodicWork("a7alerts", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<AlertWorker>(15, TimeUnit.MINUTES).build())
+        // 15 minutes is the shortest interval Android allows. The work only runs while the phone has a connection,
+        // so it does not wake up to fail on a dead network and then wait another quarter of an hour.
+        val req = PeriodicWorkRequestBuilder<AlertWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        if (S.alerts(c)) wm.enqueueUniquePeriodicWork("a7alerts", ExistingPeriodicWorkPolicy.KEEP, req)
         else wm.cancelUniqueWork("a7alerts")
     }
 }
@@ -63,12 +70,16 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
  */
 private suspend fun newsAlerts(c: Context, favs: Set<Int>) {
     if (favs.isEmpty()) return
+    val pr = Reminders.prefs(c)
+    // Scores are checked every 15 minutes, but the feeds are only read every 90 minutes so the phone does not spend
+    // data on headlines that rarely change.
+    val now = System.currentTimeMillis()
+    if (now - pr.getLong("news_checked", 0L) < 90 * 60_000L) return
     val names = favs.flatMap { id -> val n = Favs.name(c, id); if (n.isBlank()) emptyList<String>() else listOf(n, Names.team(n, true)) }
     if (names.isEmpty()) return
     val feeds = FEEDS + listOfNotNull(S.feedUrl(c).takeIf { it.isNotBlank() }?.let { Feed(c.getString(R.string.custom_feed_name), it, false) })
     val items: List<NewsItem> = try { loadNews(feeds) } catch (e: Exception) { return }
     if (items.isEmpty()) return
-    val pr = Reminders.prefs(c)
     val first = !pr.contains("news_seen")
     val seen = (pr.getString("news_seen", "") ?: "").split("\n").filter { it.isNotBlank() }
     val fresh = items.filter { it.link !in seen }
@@ -77,7 +88,7 @@ private suspend fun newsAlerts(c: Context, favs: Set<Int>) {
             Reminders.alert(c, (n.link.hashCode() and 0x3fffffff) % 1_000_000 + 3_000_000, c.getString(R.string.news_alert_title), n.title)
         }
     }
-    pr.edit().putString("news_seen", (seen + fresh.map { it.link }).takeLast(300).joinToString("\n")).apply()
+    pr.edit().putLong("news_checked", now).putString("news_seen", (seen + fresh.map { it.link }).takeLast(300).joinToString("\n")).apply()
 }
 
 class NextMatchWidget : AppWidgetProvider() {

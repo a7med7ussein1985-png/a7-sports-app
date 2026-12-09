@@ -30,7 +30,7 @@ fun standingsCsv(rows: List<StandRow>): String {
 /** Rough topic label for a news headline, used for the category chips. Returns "transfer", "injury", "match" or null. */
 fun newsCategory(title: String): String? {
     val t = title.lowercase()
-    val transfer = listOf("transfer", "signs", "signing", "loan", "deal", "contract", "صفقة", "انتقال", "يوقع", "التعاقد", "تعاقد", "إعارة")
+    val transfer = listOf("transfer", "sign", "loan", "deal", "contract", "صفقة", "انتقال", "يوقع", "التعاقد", "تعاقد", "إعارة")
     val injury = listOf("injur", "ruled out", "sidelined", "إصابة", "مصاب", "يغيب", "غياب")
     val match = listOf("match", "result", "score", "win", "draw", "defeat", "مباراة", "نتيجة", "فوز", "تعادل", "خسارة", "لقاء")
     return when {

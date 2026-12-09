@@ -47,33 +47,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.decode.SvgDecoder
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
-val Neon = Color(0xFF19F5A0)
-val Cyan = Color(0xFF22D3EE)
-object Look {
-    var accent by mutableStateOf("green")
-    var font by mutableStateOf(1f)
-    val names = listOf("green", "gold", "blue", "red", "violet")
-    fun dark(n: String) = when (n) { "gold" -> Color(0xFFFFC83D); "blue" -> Color(0xFF4DA3FF); "red" -> Color(0xFFFF6B6B); "violet" -> Color(0xFFB794FF); else -> Neon }
-    fun light(n: String) = when (n) { "gold" -> Color(0xFF9A6B00); "blue" -> Color(0xFF1565C0); "red" -> Color(0xFFC62828); "violet" -> Color(0xFF5E35B1); else -> Color(0xFF00985F) }
-}
-private fun darkScheme(n: String) = darkColorScheme(
-    primary = Look.dark(n), secondary = Cyan, background = Color(0xFF060A14), surface = Color(0xFF0F1830),
-    onPrimary = Color.Black, onBackground = Color(0xFFEAF1FF), onSurface = Color(0xFFEAF1FF), onSurfaceVariant = Color(0xFFB4C2DC), outline = Color(0xFF4A5B7A)
-)
-private fun lightScheme(n: String) = lightColorScheme(
-    primary = Look.light(n), secondary = Color(0xFF0891B2), background = Color(0xFFEFF3FA), surface = Color.White,
-    onBackground = Color(0xFF0B1220), onSurface = Color(0xFF0B1220)
-)
+// Colours, type and spacing come from Theme.kt; this file only builds the app shell.
 
 object Img {
     lateinit var loader: ImageLoader
-    fun init(c: Context) { loader = ImageLoader.Builder(c).components { add(SvgDecoder.Factory()) }.crossfade(true).build() }
+
+    /** Crests and news thumbnails are small, so the caches are capped: 10% of memory and 48 MB on disk. */
+    fun init(c: Context) {
+        loader = ImageLoader.Builder(c)
+            .components { add(SvgDecoder.Factory()) }
+            .memoryCache { MemoryCache.Builder(c).maxSizePercent(0.10).build() }
+            .diskCache { DiskCache.Builder().directory(c.cacheDir.resolve("images")).maxSizeBytes(48L * 1024 * 1024).build() }
+            .crossfade(true)
+            .build()
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -97,7 +92,7 @@ class MainActivity : ComponentActivity() {
             var intro by rememberSaveable { mutableStateOf(true) }
             var tour by rememberSaveable { mutableStateOf(!S.tourDone(ctx)) }
             val scheme = if (dark) darkScheme(Look.accent) else lightScheme(Look.accent)
-            MaterialTheme(colorScheme = scheme) {
+            MaterialTheme(colorScheme = scheme, typography = A7Type) {
                 // Text and icons outside a Material surface default to black; set them explicitly so dark mode stays readable.
                 val dn = LocalDensity.current
                 CompositionLocalProvider(LocalContentColor provides scheme.onBackground, LocalDensity provides Density(dn.density, dn.fontScale * Look.font)) {

@@ -55,8 +55,8 @@ What he has to do: sign in at football-data.org, create a new key, and replace t
 3. `Pure.kt` - `UiState`/`uiState()`, `favOrder()`, `favSerialize()`, `favParse()`.
 4. `Data.kt` - `Api.cachedPlayers()`.
 5. `Reminders.kt` - `Favs` uses the tested helpers.
-6. `Screens.kt` - search results grouped into Teams, Players and Matches; empty and error states; accessibility labels; theme tokens.
-7. `Theme.kt` (new) - colours, type and spacing defined once (Part C).
+6. `Screens.kt` - search results grouped into Teams, Players and Matches; empty and error states; accessibility labels; 48 dp touch targets; the score animation and the live dot stop when the phone's animations are switched off; the prediction result icon now says right or wrong in words for a screen reader.
+7. `Theme.kt` (new) - colours, type and spacing defined once (Part C), plus `Space`, `MinTouch` and `A7Type`. The light-mode green moved from `#00985F` to `#007A4C` so white text on it and green text on white both clear 4.5:1 (was 3.71:1).
 8. `Sources.kt` (new) - interfaces and honest stubs for the NEEDS SOURCE items.
 9. `values/strings.xml` and `values-ar/strings.xml` - every new string in both languages.
 10. `AndroidManifest.xml` - `ACCESS_NETWORK_STATE`, backup off.
@@ -64,7 +64,35 @@ What he has to do: sign in at football-data.org, create a new key, and replace t
 12. `app/build.gradle.kts` - `isDebuggable = false` in release.
 13. `SearchTest.kt`, `StateTest.kt` (new) - unit tests.
 14. `.github/workflows/checks.yml` (new) - unit tests plus debug and unsigned release builds on `enhancements/**` only.
-15. `CHANGES.md`, `LICENCES.md`, `PRIVACY.md`, `INSTALL.md`, `TEST-REPORT.md`.
+15. `Alerts.kt` - the 15-minute check now waits for a connection instead of running on a dead network, and the news feeds are read at most every 90 minutes rather than every quarter of an hour.
+16. `Tour.kt` - the third tour page is the privacy page, and Skip is on every page.
+17. `Pure.kt` - `newsCategory()` matched "signs" and "signing" but not "sign", so a headline like "Club sign new striker" was filed under no topic. Fixed. The existing unit test for it had never run in CI and was failing; it passes now.
+18. `MainActivity.kt` - the image loader caps its memory cache at 10 percent and its disk cache at 48 MB, so crests and thumbnails cannot fill an old phone.
+19. `CHANGES.md`, `LICENCES.md`, `PRIVACY.md`, `INSTALL.md`, `TEST-REPORT.md`.
+
+## Accessibility and contrast, as measured
+
+Contrast ratios were computed from the exact colour values in `Theme.kt`, not eyeballed.
+
+| Pair | Ratio | Target |
+|---|---|---|
+| Dark: text on background | 17.46:1 | 4.5:1 |
+| Dark: text on cards | 15.52:1 | 4.5:1 |
+| Dark: secondary text on cards | 9.79:1 | 4.5:1 |
+| Dark: green accent on background | 13.77:1 | 4.5:1 |
+| Dark: black text on the green accent | 14.61:1 | 4.5:1 |
+| Light: text on background | 16.82:1 | 4.5:1 |
+| Light: green accent on white | 5.40:1 | 4.5:1 |
+| Light: gold accent on white | 4.69:1 | 4.5:1 |
+| Light: blue accent on white | 5.75:1 | 4.5:1 |
+| Light: red accent on white | 5.62:1 | 4.5:1 |
+| Light: violet accent on white | 8.02:1 | 4.5:1 |
+
+Touch targets: the favourite star was 32 dp and is now 48 dp. Every other tappable control is a Material button, chip, card row or icon button at the default size, which is at least 48 dp.
+
+Text scaling: the app already applies the member's own text scale on top of the system scale, and screens scroll rather than clip.
+
+Status is never shown by colour alone: a live match says "Live" in words, a finished match says "FT", a postponed one says so, and a scored prediction carries a tick or a cross plus a spoken label.
 
 ## Not done, and why
 

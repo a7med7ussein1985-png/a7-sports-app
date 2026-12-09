@@ -223,4 +223,7 @@
     <string name="status_live">مباشر</string>
     <string name="widget_empty_note">مفيش مباريات محمّلة لسه</string>
     <string name="widget_offline_note">بدون اتصال، بنعرض المباريات المحفوظة</string>
+    <string name="pred_right">توقعك طلع صح</string>
+    <string name="pred_wrong">توقعك طلع غلط</string>
+    <string name="tour_privacy_text">من غير حساب ولا إعلانات ولا تحليلات. فرقك وإعداداتك بتتخزن على الموبايل بس، ومفيش أي بيانات عنك بتتبعت لأي مكان.</string>
 </resources>
