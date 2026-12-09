@@ -140,7 +140,7 @@ fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick:
     val time = S.df(ctx, "HH:mm").format(m.kickoff)
     // The score grows a little and settles back whenever it changes (the first value shown does not animate).
     // Members who turn animations off in the phone settings get no movement at all.
-    val motion = remember { reducedMotion() }
+    val motion = reducedMotion()
     val bump = remember { Animatable(1f) }
     val seen = remember { BooleanArray(1) }
     LaunchedEffect(m.homeScore, m.awayScore) { if (seen[0] && !motion) { bump.snapTo(1.35f); bump.animateTo(1f) } else seen[0] = true }
