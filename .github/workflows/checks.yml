@@ -1,0 +1,46 @@
+name: Checks
+# Runs only on the enhancements branches, so the APK route on main is untouched.
+on:
+  push:
+    branches: ['enhancements/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: 8.7 }
+      - name: Unit tests
+        working-directory: A7Sports
+        run: gradle :app:testDebugUnitTest --no-daemon
+      - name: Debug build
+        working-directory: A7Sports
+        run: gradle :app:assembleDebug --no-daemon
+        env:
+          ORG_GRADLE_PROJECT_FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+      - name: Release build (unsigned)
+        working-directory: A7Sports
+        run: gradle :app:assembleRelease --no-daemon
+        env:
+          ORG_GRADLE_PROJECT_FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+      - name: Checksums and test report
+        working-directory: A7Sports
+        run: |
+          echo "### SHA-256" >> "$GITHUB_STEP_SUMMARY"
+          for f in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            [ -f "$f" ] && echo "\`$(sha256sum "$f" | cut -d" " -f1)  $(basename "$f")\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "### Unit tests" >> "$GITHUB_STEP_SUMMARY"
+          find app/build/test-results -name '*.xml' -exec grep -h -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' {} \; >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-report
+          path: |
+            A7Sports/app/build/reports/tests/**
+            A7Sports/app/build/test-results/**

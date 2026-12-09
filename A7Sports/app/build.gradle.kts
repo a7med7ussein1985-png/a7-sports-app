@@ -12,7 +12,13 @@ android {
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            // Explicit: a release build must never be debuggable, whatever a later change does.
+            isDebuggable = false
+        }
+    }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
 dependencies {

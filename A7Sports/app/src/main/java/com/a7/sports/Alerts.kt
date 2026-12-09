@@ -99,8 +99,13 @@ class NextMatchWidget : AppWidgetProvider() {
                 val live = m.status == "IN_PLAY" || m.status == "PAUSED"
                 rv.setTextViewText(R.id.w_head, "A7 SPORTS  " + compLabel(m, ar))
                 rv.setTextViewText(R.id.w_title, Names.team(m.home, ar) + (if (m.homeScore != null) " ${m.homeScore} - ${m.awayScore} " else " - ") + Names.team(m.away, ar))
-                rv.setTextViewText(R.id.w_sub, if (live) "LIVE" else S.df(c, "EEE d/M HH:mm").format(m.kickoff))
-            } else rv.setTextViewText(R.id.w_title, c.getString(R.string.no_matches))
+                rv.setTextViewText(R.id.w_sub, if (live) c.getString(R.string.status_live) else S.df(c, "EEE d/M HH:mm").format(m.kickoff))
+            } else {
+                val offline = !isOnline(c)
+                rv.setTextViewText(R.id.w_head, "A7 SPORTS")
+                rv.setTextViewText(R.id.w_title, c.getString(if (offline) R.string.offline_title else R.string.no_matches))
+                rv.setTextViewText(R.id.w_sub, c.getString(if (offline) R.string.widget_offline_note else R.string.widget_empty_note))
+            }
             val pi = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
             rv.setOnClickPendingIntent(R.id.w_root, pi)
             return rv

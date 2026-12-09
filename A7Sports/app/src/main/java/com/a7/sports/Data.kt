@@ -126,6 +126,15 @@ object Api {
     fun scorersCached(code: String) = Net.peek("fd:sc_$code")?.let { try { parseScorers(it) } catch (e: Exception) { null } }
     fun scorers(code: String): List<Scorer> = parseScorers(fd("/competitions/$code/scorers?limit=20", 30 * 60_000L, "sc_$code"))
 
+    /**
+     * Players from the scorer tables already saved on this phone. Reads the disk cache only, never the network, so the
+     * local search stays free and works offline. Leagues whose scorers were never opened contribute nothing.
+     */
+    fun cachedPlayers(): List<PlayerHit> {
+        val codes = listOf("PL", "PD", "SA", "BL1", "FL1", "CL", "DED", "PPL")
+        return codes.flatMap { code -> (scorersCached(code) ?: emptyList()).map { PlayerHit(it.name, it.team) } }
+    }
+
     fun detail(id: Long): Detail {
         val j = JSONObject(fd("/matches/$id", 5 * 60_000L, "m_$id"))
         val refs = j.optJSONArray("referees")

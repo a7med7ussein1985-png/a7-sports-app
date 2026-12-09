@@ -41,6 +41,27 @@ fun newsCategory(title: String): String? {
     }
 }
 
+/** What a screen should show. Kept here so the mapping can be unit-tested without a phone. */
+enum class UiState { LOADING, EMPTY, ERROR, CONTENT }
+
+/** Decides between a loading spinner, an empty message, an error with retry, and the content itself. */
+fun uiState(hasContent: Boolean, loading: Boolean, failed: Boolean): UiState = when {
+    hasContent -> UiState.CONTENT
+    loading -> UiState.LOADING
+    failed -> UiState.ERROR
+    else -> UiState.EMPTY
+}
+
+/** Favourite ids in the order the member saved them; ids with no saved place go last, by id. */
+fun favOrder(saved: List<Int>, ids: Set<Int>): List<Int> =
+    ids.sortedWith(compareBy<Int>({ val i = saved.indexOf(it); if (i < 0) Int.MAX_VALUE else i }, { it }))
+
+/** Favourites as they are written to storage. */
+fun favSerialize(ids: Collection<Int>): Set<String> = ids.map { it.toString() }.toSet()
+
+/** Favourites as they are read back; anything that is not a number is dropped. */
+fun favParse(raw: Set<String>?): Set<Int> = raw.orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+
 /** True when the headline mentions one of the team names (case-insensitive; names under 3 characters are ignored). */
 fun mentionsTeam(title: String, names: List<String>): Boolean {
     val t = title.lowercase()

@@ -162,7 +162,7 @@ fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick:
                     Text("${m.homeScore}", scoreMod, fontWeight = FontWeight.Bold, fontSize = 18.sp); Spacer(Modifier.height(4.dp)); Text("${m.awayScore}", scoreMod, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     if (isLive(m)) {
                         val a by rememberInfiniteTransition(label = "live").animateFloat(0.4f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "la")
-                        Text("LIVE", color = MaterialTheme.colorScheme.primary.copy(alpha = a), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.status_live), color = MaterialTheme.colorScheme.primary.copy(alpha = a), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                     if (m.status == "FINISHED") Text(stringResource(R.string.status_ft), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
@@ -197,6 +197,16 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
             round?.let { Text("${stringResource(R.string.matchday)}: $it", fontSize = 13.sp) }
             det?.stage?.let { Text(it.replace('_', ' '), fontSize = 13.sp) }
             det?.referee?.let { Text("${stringResource(R.string.referee)}: $it", fontSize = 13.sp) }
+            // Lineups and the event timeline need a licensed free source. Until one is chosen this says so plainly.
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.match_events), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            val evs = remember(m.id) { mutableStateOf<List<MatchEvent>?>(null) }
+            LaunchedEffect(m.id) {
+                if (Sources.matchDetail.state == SourceState.AVAILABLE) evs.value = try { Sources.matchDetail.events(m.id) } catch (e: Exception) { emptyList() }
+            }
+            val shownEvents = evs.value
+            if (shownEvents.isNullOrEmpty()) Text(stringResource(R.string.no_source_events), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else shownEvents.forEach { e -> Text(e.minute.toString() + "'  " + e.player, fontSize = 12.sp) }
             if (!venue.isNullOrBlank()) TextButton(onClick = {
                 try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(venue)))) } catch (e: Exception) { }
             }) { Icon(Icons.Default.Place, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.map_open)) }
@@ -273,6 +283,8 @@ fun TeamSheet(id: Int, name: String, onClose: () -> Unit) {
                 }
             }
             done.reversed().forEach { x -> Text("${Names.team(x.home, ar)} ${x.homeScore} - ${x.awayScore} ${Names.team(x.away, ar)}", fontSize = 13.sp) }
+            Text(stringResource(R.string.player_stats), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+            Text(stringResource(R.string.no_source_stats), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.next_up), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             if (next.isEmpty()) Text(stringResource(R.string.no_data), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             next.take(4).forEach { x -> Text(S.df(ctx, "EEE d/M HH:mm").format(x.kickoff) + "  " + Names.team(x.home, ar) + " - " + Names.team(x.away, ar), fontSize = 13.sp) }
@@ -295,6 +307,11 @@ fun PredsScreen() {
             Text("$ok / ${settled.size}", fontWeight = FontWeight.Black, fontSize = 28.sp, color = MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.pred_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } }
+        if (rows.isEmpty()) item {
+            Box(Modifier.fillMaxWidth().height(200.dp)) {
+                EmptyState(title = stringResource(R.string.empty_preds_title), body = stringResource(R.string.empty_preds_body), icon = Icons.Default.EmojiEvents)
+            }
+        }
         items(rows) { (m, p) ->
             val r = res(m)
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
@@ -339,9 +356,16 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     val upcoming = all.filter { it.kickoff.time > now }.take(6)
     val mine = all.filter { (it.homeId in favs || it.awayId in favs) && (it.kickoff.time > now - 3 * 3600_000L) }.take(5)
     val loading = Store.fd == null && Tsdb.matches.isEmpty() && !Store.fdError
+    val scope = rememberCoroutineScope()
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) { CircularProgressIndicator() } }
+        if (loading) item { Box(Modifier.fillMaxWidth().height(220.dp)) { LoadingState() } }
         item { TriviaCard() }
+        if (!loading && all.isEmpty()) item {
+            Box(Modifier.fillMaxWidth().height(260.dp)) {
+                if (Store.fdError) ErrorState(onRetry = { scope.launch { Store.refresh() } })
+                else EmptyState(title = stringResource(R.string.empty_title), body = stringResource(R.string.empty_matches_body), icon = Icons.Default.SportsSoccer)
+            }
+        }
         if (live.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.live_now)) }
             items(live, key = { "l${it.id}" }) { MatchCard(it, favs, toggle) { selected = it } }
@@ -393,11 +417,12 @@ fun MatchesScreen() {
     val d = day.format(cal.time)
     val all = Store.all()
     var q by remember { mutableStateOf("") }
-    val l = if (q.isBlank()) all.filter { day.format(it.kickoff) == d } else all.filter {
-        val k = q.trim().lowercase()
-        it.home.lowercase().contains(k) || it.away.lowercase().contains(k) || Names.team(it.home, true).contains(k) || Names.team(it.away, true).contains(k) ||
-            it.compName.lowercase().contains(k) || compLabel(it, ar).lowercase().contains(k)
-    }
+    var team by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    val searching = q.isNotBlank()
+    // Local only: the fixtures already loaded plus the scorer tables already cached. No network call is made by a search.
+    val players = remember(q, all) { if (q.isBlank()) emptyList() else Api.cachedPlayers() }
+    val found = remember(q, all, ar) { localSearch(q, all, players, ar) }
+    val l = if (searching) found.matches else all.filter { day.format(it.kickoff) == d }
     val waiting = Store.fd == null && Tsdb.matches.isEmpty() && !Store.fdError
     val scope = rememberCoroutineScope()
     Column {
@@ -419,7 +444,7 @@ fun MatchesScreen() {
             CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 2.dp); Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.loading_leagues), fontSize = 11.sp)
         }
-        if (l.isNotEmpty()) {
+        if (!searching && l.isNotEmpty()) {
             LazyRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { FilterChip(onlyFav, { onlyFav = !onlyFav }, { Text(stringResource(R.string.favorites)) }, leadingIcon = { Icon(Icons.Default.Star, null, Modifier.size(16.dp)) }) }
                 item { FilterChip(league == null, { league = null }, { Text(stringResource(R.string.all)) }) }
@@ -430,15 +455,57 @@ fun MatchesScreen() {
         }
         val shown = l.filter { (league == null || it.compName == league) && (!onlyFav || it.homeId in favs || it.awayId in favs) }
         when {
-            waiting -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            shown.isEmpty() -> Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                val offline = Store.fdError && all.isEmpty()
-                Text(stringResource(if (offline) R.string.error_load else R.string.no_matches), textAlign = TextAlign.Center)
-                if (offline) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { scope.launch { Store.refresh() } }) { Text(stringResource(R.string.retry)) }
+            searching -> if (found.isEmpty) {
+                EmptyState(
+                    title = stringResource(R.string.no_results_title),
+                    body = stringResource(R.string.no_results_body, q.trim()),
+                    icon = Icons.Default.Search
+                )
+            } else LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (found.teams.isNotEmpty()) {
+                    item { SectionTitle(stringResource(R.string.search_teams)) }
+                    items(found.teams, key = { "st${it.id}" }) { t ->
+                        Card(Modifier.fillMaxWidth().clickable { team = t.id to t.name }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Shield, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(10.dp))
+                                Text(Names.team(t.name, ar), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+                if (found.players.isNotEmpty()) {
+                    item { SectionTitle(stringResource(R.string.search_players)) }
+                    items(found.players, key = { "sp${it.name}|${it.team}" }) { p ->
+                        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Person, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(p.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (p.team.isNotBlank()) Text(Names.team(p.team, ar), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (found.matches.isNotEmpty()) {
+                    item { SectionTitle(stringResource(R.string.matches)) }
+                    items(found.matches, key = { "sm${it.id}" }) { m ->
+                        Column {
+                            Text(S.df(ctx, "EEE d/M HH:mm").format(m.kickoff) + "  " + compLabel(m, ar), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            MatchCard(m, favs, toggle) { selected = m }
+                        }
+                    }
+                }
+                item {
+                    Text(stringResource(R.string.search_local_note), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(8.dp))
                 }
             }
+            waiting -> LoadingState()
+            shown.isEmpty() -> if (Store.fdError && all.isEmpty()) ErrorState(onRetry = { scope.launch { Store.refresh() } })
+                else EmptyState(title = stringResource(R.string.no_matches), body = stringResource(R.string.empty_matches_body), icon = Icons.Default.SportsSoccer)
             else -> LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 shown.groupBy { it.compName }.forEach { (comp, ms) ->
                     item(key = "h$comp") {
@@ -459,6 +526,7 @@ fun MatchesScreen() {
         }
     }
     selected?.let { MatchSheet(it) { selected = null } }
+    team?.let { (id, name) -> TeamSheet(id, name) { team = null } }
 }
 
 private data class TableDef(val label: String, val labelAr: String, val fd: String?, val lg: LeagueDef?)
@@ -503,8 +571,8 @@ fun TablesScreen() {
         if (scorersMode && d.fd != null) {
             val s = scorers
             when {
-                s == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                s.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text(stringResource(R.string.error_load)) }
+                s == null -> LoadingState()
+                s.isEmpty() -> ErrorState(onRetry = { scorers = null; retryKey++ })
                 else -> LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
                     items(s.withIndex().toList()) { (i, x) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -520,12 +588,8 @@ fun TablesScreen() {
         }
         val r = rows
         when {
-            r == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            err || r.isEmpty() -> Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(stringResource(R.string.error_load), textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { rows = null; retryKey++ }) { Text(stringResource(R.string.retry)) }
-            }
+            r == null -> LoadingState()
+            err || r.isEmpty() -> ErrorState(onRetry = { rows = null; retryKey++ })
             else -> LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
                 item {
                     TextButton(onClick = {
@@ -623,12 +687,15 @@ fun NewsScreen() {
         val names = pool.map { it.name }.toSet()
         val l = news?.filter { it.source in names && (src == null || it.source == src) && (topic == null || newsCategory(it.title) == topic) && (!mine || mentionsTeam(it.title, teamNames)) }
         when {
-            l == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            l.isEmpty() -> Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(stringResource(R.string.error_load), textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { scope.launch { NewsStore.refresh(true) } }) { Text(stringResource(R.string.retry)) }
-            }
+            l == null -> LoadingState()
+            l.isEmpty() -> if (!isOnline(ctx)) ErrorState(onRetry = { scope.launch { NewsStore.refresh(true) } })
+                else EmptyState(
+                    title = stringResource(R.string.empty_title),
+                    body = stringResource(R.string.empty_news_body),
+                    icon = Icons.Default.Newspaper,
+                    actionLabel = stringResource(R.string.retry),
+                    onAction = { scope.launch { NewsStore.refresh(true) } }
+                )
             else -> LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(l, key = { it.link }) { NewsCard(it) }
             }
@@ -662,7 +729,7 @@ fun FavsScreen() {
     val ar = isArabic()
     var favs by remember { mutableStateOf(Favs.get(ctx)) }
     var mutes by remember { mutableStateOf(S.muted(ctx)) }
-    if (favs.isEmpty()) { Box(Modifier.fillMaxSize(), Alignment.Center) { Text(stringResource(R.string.no_favs), Modifier.padding(24.dp)) }; return }
+    if (favs.isEmpty()) { EmptyState(title = stringResource(R.string.no_favs), body = stringResource(R.string.empty_favs_body), icon = Icons.Default.Star); return }
     val now = System.currentTimeMillis()
     var order by remember(favs) { mutableStateOf(Favs.ordered(ctx, favs)) }
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -699,7 +766,7 @@ fun FavsScreen() {
 fun SavedScreen() {
     val ctx = LocalContext.current
     var list by remember { mutableStateOf(SavedNews.list(ctx)) }
-    if (list.isEmpty()) { Box(Modifier.fillMaxSize(), Alignment.Center) { Text(stringResource(R.string.saved_empty), Modifier.padding(24.dp)) }; return }
+    if (list.isEmpty()) { EmptyState(title = stringResource(R.string.saved_empty), body = stringResource(R.string.empty_saved_body), icon = Icons.Default.Bookmark); return }
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(list, key = { it.link }) { n -> NewsCard(n) { list = SavedNews.list(ctx) } }
     }
@@ -1025,7 +1092,7 @@ fun LiveBar(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = a)))
         Spacer(Modifier.width(8.dp))
-        Text("LIVE  ${Names.team(m.home, ar)} ${m.homeScore ?: 0} - ${m.awayScore ?: 0} ${Names.team(m.away, ar)}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.status_live) + "  ${Names.team(m.home, ar)} ${m.homeScore ?: 0} - ${m.awayScore ?: 0} ${Names.team(m.away, ar)}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         if (live.size > 1) Text("+${live.size - 1}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
     }
 }
