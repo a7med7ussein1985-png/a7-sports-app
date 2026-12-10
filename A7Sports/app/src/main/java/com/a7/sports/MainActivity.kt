@@ -323,7 +323,9 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
         dismissButton = { TextButton(onClick = { updTag = null }) { Text(stringResource(R.string.cancel)) } }
     )
     val bar = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); "saved" -> stringResource(R.string.saved_news); "fixtures" -> if (isArabic()) "\u0645\u0628\u0627\u0631\u064a\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629" else "Today's fixtures"; else -> null }
+    val subTeam = sub?.takeIf { it.startsWith("team:") }?.removePrefix("team:")
+    LaunchedEffect(TeamOpen.name) { val n = TeamOpen.name; if (n != null) { sub = "team:$n"; TeamOpen.name = null } }
+    val title = if (subTeam != null) Names.team(subTeam, isArabic()) else when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); "saved" -> stringResource(R.string.saved_news); "fixtures" -> if (isArabic()) "\u0645\u0628\u0627\u0631\u064a\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629" else "Today's fixtures"; else -> null }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -353,7 +355,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     ) { pad ->
         Column(Modifier.padding(pad)) { LiveBar { tab = 1; sub = null }; Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             if (sub != null) when (sub) {
-                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); "saved" -> SavedScreen(); "fixtures" -> Fixtures365Screen(); else -> AboutScreen()
+                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); "saved" -> SavedScreen(); "fixtures" -> Fixtures365Screen(); else -> if (subTeam != null) TeamScreen(subTeam) else AboutScreen()
             } else when (tab) {
                 0 -> HomeScreen { tab = it }; 1 -> MatchesScreen(); 2 -> TablesScreen(); 3 -> NewsScreen(); else -> MoreScreen { sub = it }
             }

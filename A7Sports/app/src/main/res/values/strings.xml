@@ -235,6 +235,10 @@
     <string name="broadcast_estimated">Estimated, not checked for this season</string>
     <string name="broadcast_free">Free</string>
     <string name="broadcast_rights_note">Usually carried by these broadcasters in this country. This is a rights map, not a listing for this match.</string>
+    <string name="team_cached">Built from matches already on this phone. No network call.</string>
+    <string name="team_next">Next matches</string>
+    <string name="team_past">Previous matches</string>
+    <string name="team_none">No matches for this team on the phone yet. Open the app on a match day and they show here.</string>
     <string name="zone_title">Title race</string>
     <string name="zone_down">Drop</string>
     <string name="broadcast_map_checked">Rights map last checked</string>

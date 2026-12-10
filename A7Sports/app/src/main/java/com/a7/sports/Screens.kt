@@ -709,7 +709,7 @@ fun TablesScreen() {
                         Spacer(Modifier.width(4.dp))
                         Text("${x.pos}", Modifier.width(24.dp))
                         Crest(x.crest, 24); Spacer(Modifier.width(8.dp))
-                        Text(Names.team(x.team, ar), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(Names.team(x.team, ar), Modifier.weight(1f).clickable { TeamOpen.name = x.team }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val form = remember(x.team, r) { lastFive(x.team, Store.all()) }
                         if (form.isNotEmpty()) Text(form.joinToString(" "), fontSize = 9.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
@@ -1206,5 +1206,50 @@ fun LiveBar(onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.status_live) + "  ${Names.team(m.home, ar)} ${m.homeScore ?: 0} - ${m.awayScore ?: 0} ${Names.team(m.away, ar)}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         if (live.size > 1) Text("+${live.size - 1}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** Which team page is open. A tap in a table sets it; the app shell reads it and opens the page. */
+object TeamOpen { var name by mutableStateOf<String?>(null) }
+
+@Composable
+private fun TeamRow(m: Match, ar: Boolean) {
+    val ctx = LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(S.df(ctx, "dd/MM").format(m.kickoff), fontSize = 11.sp, modifier = Modifier.width(46.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (m.homeScore != null && m.awayScore != null) "${m.homeScore} - ${m.awayScore}" else S.df(ctx, "HH:mm").format(m.kickoff),
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(50.dp))
+        Column(Modifier.weight(1f)) {
+            Text(Names.team(m.home, ar), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+            Text(Names.team(m.away, ar), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+        }
+        Text(compLabel(m, ar), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+}
+
+/**
+ * A team's page, built only from matches already on the phone: no network call, so it opens instantly and
+ * works offline. When the phone has not seen that team's matches, the list says so instead of going blank.
+ */
+@Composable
+fun TeamScreen(name: String) {
+    val ar = isArabic()
+    val all = Store.all()
+    val key = Names.norm(name)
+    val mine = all.filter { Names.norm(it.home) == key || Names.norm(it.away) == key }
+    val now = Date()
+    val next = mine.filter { !it.kickoff.before(now) }.sortedBy { it.kickoff }.take(12)
+    val past = mine.filter { it.kickoff.before(now) }.sortedByDescending { it.kickoff }.take(12)
+    LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+        item { Text(Names.team(name, ar), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        item { Text(stringResource(R.string.team_cached), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp)) }
+        item { Text(stringResource(R.string.team_next), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp)) }
+        if (next.isEmpty()) item { Text(stringResource(R.string.team_none), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        else items(next) { m -> TeamRow(m, ar) }
+        item { Text(stringResource(R.string.team_past), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp)) }
+        if (past.isEmpty()) item { Text(stringResource(R.string.team_none), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        else items(past) { m -> TeamRow(m, ar) }
     }
 }

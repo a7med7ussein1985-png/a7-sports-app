@@ -1,3 +1,8 @@
+## A team page that works offline (item 15)
+
+- Tapping a team name in a table opens that team's page. It is built only from matches already on the phone: no network call, so it opens instantly and works with no connection.
+- The page shows the next matches and the previous ones with date, score or kick-off, both team names and the competition. When the phone has not seen that team's matches yet, each list says so in one line instead of showing an empty screen.
+
 ## Data saver, reduced motion, and a guard on the published file
 
 - Item 36: with data saver on, the background worker keeps the one matches call the alerts are built from and drops the event-feed and news fetches. Alerts keep working; the extra detail waits until the app is open.
