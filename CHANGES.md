@@ -1,3 +1,8 @@
+## Share a table as a picture (item 16)
+
+- Next to the CSV share there is now "Share as image". It draws the table onto a picture with the app's own colours, the table name, the date and the club names, then hands it to the share sheet, so it can go straight into a group chat where a CSV would be useless.
+- Plain Android drawing, no library and no network. The picture is written to the app cache and handed out through a FileProvider link, so nothing else on the phone can read the folder.
+
 ## A team page that works offline (item 15)
 
 - Tapping a team name in a table opens that team's page. It is built only from matches already on the phone: no network call, so it opens instantly and works with no connection.

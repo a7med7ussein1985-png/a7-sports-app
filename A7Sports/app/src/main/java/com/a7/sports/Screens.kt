@@ -690,6 +690,9 @@ fun TablesScreen() {
                     TextButton(onClick = {
                         ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_TEXT, standingsCsv(r)), null))
                     }) { Icon(Icons.Default.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.share_table)) }
+                    TextButton(onClick = { TableImage.share(ctx, if (ar) d.labelAr else d.label, r) }) {
+                        Icon(Icons.Default.Image, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.share_image))
+                    }
                 }
                 if (d.lg != null && r.size <= 5) item { Text(stringResource(R.string.data_limited), fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary) }
                 item {
