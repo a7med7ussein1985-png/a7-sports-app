@@ -515,7 +515,7 @@ fun MatchesScreen() {
                 else -> EmptyState(title = stringResource(R.string.no_matches), body = stringResource(R.string.empty_matches_body), icon = Icons.Default.SportsSoccer)
             }
             else -> LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.groupBy { it.compName }.forEach { (comp, ms) ->
+                shown.groupBy { it.compName }.toList().sortedWith(compareBy({ competitionRank(it.first) }, { it.first })).forEach { (comp, ms) ->
                     item(key = "h$comp") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Crest(ms.first().compLogo, 24); Spacer(Modifier.width(8.dp))
@@ -631,15 +631,14 @@ fun TablesScreen() {
 @Composable
 fun NewsCard(n: NewsItem, onSavedChange: () -> Unit = {}) {
     val ctx = LocalContext.current
-    var ask by remember { mutableStateOf(false) }
     var liked by remember(n.link) { mutableStateOf(S.likes(ctx).contains(n.link)) }
     var saved by remember(n.link) { mutableStateOf(SavedNews.has(ctx, n.link)) }
-    Card(Modifier.fillMaxWidth().clickable { ask = true }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
+    Card(Modifier.fillMaxWidth().clickable { Reader.open(n.link, n.title) }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             if (n.image != null && !S.saver(ctx) && !S.hideImages(ctx)) { AsyncImage(model = n.image, contentDescription = null, imageLoader = Img.loader, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop); Spacer(Modifier.width(10.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(n.title, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Text(n.source + "  " + n.date.take(22), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(n.date.take(22), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row {
                     IconButton(onClick = { liked = S.toggleLike(ctx, n.link) }) {
                         Icon(if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = stringResource(if (liked) R.string.unlike else R.string.like))
@@ -654,13 +653,6 @@ fun NewsCard(n: NewsItem, onSavedChange: () -> Unit = {}) {
             }
         }
     }
-    if (ask) AlertDialog(
-        onDismissRequest = { ask = false },
-        title = { Text(stringResource(R.string.leave_title)) },
-        text = { Text(stringResource(R.string.leave_text)) },
-        confirmButton = { TextButton(onClick = { ask = false; openLink(ctx, n.link) }) { Text(stringResource(R.string.continue_btn)) } },
-        dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.cancel)) } }
-    )
 }
 
 @Composable
@@ -668,18 +660,19 @@ fun NewsScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var cat by remember { mutableIntStateOf(0) } // 0 all, 1 local, 2 world
-    var src by remember { mutableStateOf<String?>(null) }
     var topic by remember { mutableStateOf<String?>(null) } // transfer, injury, match
     var mine by remember { mutableStateOf(false) } // only headlines that mention a followed team
     val teamNames = remember { Favs.get(ctx).flatMap { id -> val nm = Favs.name(ctx, id); listOf(nm, Names.team(nm, true)) }.filter { it.isNotBlank() }.distinct() }
     LaunchedEffect(Unit) { NewsStore.loadCached(); NewsStore.refresh(true) }
+    // An article opens in the reader inside the app; the back arrow brings the list back.
+    if (Reader.url != null) { ReaderScreen(onClose = { Reader.close() }); return }
     val news = NewsStore.items
     val pool = NewsStore.feeds().filter { cat == 0 || (cat == 1) == it.local }
     Column {
         Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(cat == 0, { cat = 0; src = null }, { Text(stringResource(R.string.all)) })
-            FilterChip(cat == 1, { cat = 1; src = null }, { Text(stringResource(R.string.local)) })
-            FilterChip(cat == 2, { cat = 2; src = null }, { Text(stringResource(R.string.global_news)) })
+            FilterChip(cat == 0, { cat = 0 }, { Text(stringResource(R.string.all)) })
+            FilterChip(cat == 1, { cat = 1 }, { Text(stringResource(R.string.local)) })
+            FilterChip(cat == 2, { cat = 2 }, { Text(stringResource(R.string.global_news)) })
         }
         LazyRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { FilterChip(topic == null, { topic = null }, { Text(stringResource(R.string.all)) }) }
@@ -688,12 +681,9 @@ fun NewsScreen() {
             item { FilterChip(topic == "match", { topic = if (topic == "match") null else "match" }, { Text(stringResource(R.string.topic_match)) }) }
             item { FilterChip(mine, { mine = !mine }, { Text(stringResource(R.string.my_teams)) }) }
         }
-        LazyRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(pool) { f -> FilterChip(src == f.name, { src = if (src == f.name) null else f.name }, { Text(f.name) }) }
-        }
         if (NewsStore.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 12.dp))
         val names = pool.map { it.name }.toSet()
-        val l = news?.filter { it.source in names && (src == null || it.source == src) && (topic == null || newsCategory(it.title) == topic) && (!mine || mentionsTeam(it.title, teamNames)) }
+        val l = news?.filter { it.source in names && (topic == null || newsCategory(it.title) == topic) && (!mine || mentionsTeam(it.title, teamNames)) }
         when {
             l == null -> LoadingState()
             l.isEmpty() -> if (!isOnline(ctx)) ErrorState(onRetry = { scope.launch { NewsStore.refresh(true) } })

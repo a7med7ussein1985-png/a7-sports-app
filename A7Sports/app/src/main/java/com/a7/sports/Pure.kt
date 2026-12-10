@@ -67,3 +67,40 @@ fun mentionsTeam(title: String, names: List<String>): Boolean {
     val t = title.lowercase()
     return names.any { n -> val k = n.trim().lowercase(); k.length >= 3 && t.contains(k) }
 }
+
+// ---- Competition ordering: the global leagues a fan looks for first, then the local ones. ----
+
+/** Global competitions, in the order a football fan checks them. Matched on the English name from the feed. */
+private val GLOBAL_ORDER = listOf(
+    "premier league", "primera", "la liga", "serie a", "bundesliga", "ligue 1",
+    "champions league", "europa league", "conference league", "eredivisie", "primeira", "championship"
+)
+
+/** Local competitions: the Egyptian league first, then the rest of the Arab and African ones. */
+private val LOCAL_ORDER = listOf(
+    "premier league egypt", "egyptian", "egypt", "saudi", "uae", "qatar", "morocco", "tunisia", "algeria", "caf", "africa"
+)
+
+/** True when a competition is a local (Arab or African) one rather than a global league. */
+fun isLocalComp(name: String): Boolean {
+    val n = name.lowercase()
+    if (n.contains("egypt")) return true
+    return LOCAL_ORDER.any { n.contains(it) } && GLOBAL_ORDER.none { n.contains(it) }
+}
+
+/**
+ * Sort key for a competition. Global leagues come first in fan order, then the local ones, then anything unknown
+ * last, so the Egyptian league is grouped with the local section instead of being lost at the end of a global list.
+ */
+fun competitionRank(name: String): Int {
+    val n = name.lowercase()
+    val g = GLOBAL_ORDER.indexOfFirst { n.contains(it) }
+    if (g >= 0 && !n.contains("egypt")) return g
+    val l = LOCAL_ORDER.indexOfFirst { n.contains(it) }
+    if (l >= 0) return 100 + l
+    return 500
+}
+
+/** Competitions in display order: global first, then local, each group in its own order. */
+fun orderedComps(names: Collection<String>): List<String> =
+    names.distinct().sortedWith(compareBy({ competitionRank(it) }, { it }))
