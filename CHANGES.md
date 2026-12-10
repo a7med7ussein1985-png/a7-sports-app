@@ -1,3 +1,8 @@
+## The home card tested on the JVM (item 46)
+
+- Robolectric (free, Apache 2.0) now runs the real match card on the JVM with the app's own strings and colours: no device, no emulator, no network.
+- Three tests: the card is one sentence for a screen reader, it shows both club names, and tapping it opens the match. The build workflow runs the unit tests before it publishes, so a broken card cannot reach the download link.
+
 ## One reader for every page the app opens (item 17)
 
 - The in-app reader is now hosted above the whole app, not only inside the news tab, so the Kora Plus links on a match page and on the 365scores match sheet open there too instead of throwing the member out to a browser.

@@ -31,6 +31,10 @@ jobs:
           done
           if [ "$fail" -ne 0 ]; then exit 1; fi
           echo "no data key compiled into this build"
+      # Item 46: the home card and the pure helpers run on the JVM before anything is published.
+      - name: Unit tests
+        working-directory: A7Sports
+        run: gradle :app:testDebugUnitTest --no-daemon
       # Item 49: the same check on the built file, not only on the generated source.
       - name: No credential-shaped string inside the APK
         run: bash tools/check-apk-no-key.sh A7Sports/app/build/outputs/apk/debug/*.apk
