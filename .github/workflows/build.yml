@@ -31,6 +31,9 @@ jobs:
           done
           if [ "$fail" -ne 0 ]; then exit 1; fi
           echo "no data key compiled into this build"
+      # Item 49: the same check on the built file, not only on the generated source.
+      - name: No credential-shaped string inside the APK
+        run: bash tools/check-apk-no-key.sh A7Sports/app/build/outputs/apk/debug/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: A7-SPORTS-debug-apk

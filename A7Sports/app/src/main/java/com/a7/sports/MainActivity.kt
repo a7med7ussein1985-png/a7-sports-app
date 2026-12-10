@@ -162,15 +162,18 @@ fun Intro(onDone: () -> Unit) {
         }
         onDispose { try { mp?.stop() } catch (e: Exception) { }; try { mp?.release() } catch (e: Exception) { } }
     }
+    // Reduced motion: the intro still shows, it just does not move. Same for the pulse and the ring.
+    val calm = reducedMotion()
     LaunchedEffect(Unit) {
-        prog.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
-        reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        if (calm) { prog.snapTo(1f); reveal.snapTo(1f) } else {
+            prog.animateTo(1f, tween(1600, easing = FastOutSlowInEasing))
+            reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        }
         delay(4600)
         finish()
     }
-    val inf = rememberInfiniteTransition(label = "p")
-    val pulse by inf.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
-    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "spin")
+    val pulse = if (calm) 0.8f else rememberInfiniteTransition(label = "p").animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse").value
+    val spin = if (calm) 0f else rememberInfiniteTransition(label = "s").animateFloat(0f, 360f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "spin").value
     val dens = LocalDensity.current
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF02040A), Color(0xFF0A1530), Color(0xFF02040A))))

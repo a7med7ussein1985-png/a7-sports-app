@@ -1197,7 +1197,7 @@ fun LiveBar(onClick: () -> Unit) {
     val live = Store.all().filter { isLive(it) }
     if (live.isEmpty()) return
     val ar = isArabic()
-    val a by rememberInfiniteTransition(label = "lb").animateFloat(0.3f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "lba")
+    val a = if (reducedMotion()) 0.9f else rememberInfiniteTransition(label = "lb").animateFloat(0.3f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "lba").value
     val m = live.first()
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).clip(RoundedCornerShape(12.dp))
         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),

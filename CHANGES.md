@@ -1,3 +1,10 @@
+## Data saver, reduced motion, and a guard on the published file
+
+- Item 36: with data saver on, the background worker keeps the one matches call the alerts are built from and drops the event-feed and news fetches. Alerts keep working; the extra detail waits until the app is open.
+- Item 41: reduced motion now covers the intro animation, the live pulse on the home card and the live bar, not just the score bump. The intro still shows, it just does not move.
+- Item 49: `tools/check-apk-no-key.sh` reads the built APK, not the source, and fails the build if a 32-hex string turns up that is not one of the two constants Android itself puts in every app. It runs as a step before the APK is uploaded or committed. A false alarm blocks publishing on purpose; the fix is to add the constant to the allowlist in the script.
+- Item 37 (a match card read as one sentence by TalkBack) is the same work as item 40 and is covered by it.
+
 ## Items 40 and 47, and the free tier covered honestly
 
 - Item 40: a match card now carries one spoken sentence for a screen reader (teams, score or kick-off time, competition, live or finished) instead of six separate pieces read one after another.

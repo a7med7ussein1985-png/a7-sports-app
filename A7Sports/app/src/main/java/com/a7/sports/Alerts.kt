@@ -37,8 +37,10 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
         Net.init(c)
         Fd.resolve(c)
         val ms = try { Api.matchesFresh() } catch (e: Exception) { return Result.success() }
+        // Data saver: keep the one call the alerts are built from, drop the two that are only extra detail.
+        val saver = S.saver(c)
         // The Arabic event feed names the scorer, so a goal alert can say who scored and when.
-        try { S365.refresh(force = true) } catch (e: Exception) { }
+        if (!saver) try { S365.refresh(force = true) } catch (e: Exception) { }
         val favs = Favs.get(c)
         val ar = c.resources.configuration.locales[0].language == "ar"
         val pr = Reminders.prefs(c)
@@ -68,7 +70,7 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
                 compLabel(m, ar)
             )
         }
-        try { newsAlerts(c, favs) } catch (e: Exception) { }
+        if (!saver) try { newsAlerts(c, favs) } catch (e: Exception) { }
         NextMatchWidget.refresh(c)
         return Result.success()
     }
