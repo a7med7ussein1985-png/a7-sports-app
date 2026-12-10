@@ -234,4 +234,6 @@
     <string name="broadcast_verified">مؤكد بتاريخ</string>
     <string name="broadcast_estimated">تقديري، مش متأكد منه للموسم ده</string>
     <string name="broadcast_free">مجاني</string>
+    <string name="broadcast_rights_note">عادًة القنوات دي هي اللي بتنقل البطولة في البلد دي. دي خريطة حقوق بث، مش جدول للماتش ده.</string>
+    <string name="broadcast_map_checked">آخر مراجعة لخريطة الحقوق</string>
 </resources>

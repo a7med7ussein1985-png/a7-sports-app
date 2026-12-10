@@ -227,9 +227,10 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
                 }
                 Text(
                     if (bi.verified) stringResource(R.string.broadcast_verified) + " " + (bi.verifiedAt ?: "")
-                    else stringResource(R.string.broadcast_estimated),
+                    else stringResource(R.string.broadcast_rights_note),
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (!bi.verified && bi.verifiedAt != null) Text(stringResource(R.string.broadcast_map_checked) + " " + bi.verifiedAt, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 bi.note?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             if (!venue.isNullOrBlank()) TextButton(onClick = {

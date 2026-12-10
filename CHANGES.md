@@ -116,3 +116,12 @@ Status is never shown by colour alone: a live match says "Live" in words, a fini
 Also corrected in this round: the docs used to say the free tier gives live scores. football-data.org's own pricing page lists live scores as a paid plan and their free tier as delayed scores, so the wording now says delayed, and the interface keeps the feed's in-play label rather than promising real time.
 
 Still open from this round: more than one licensed source for news and fixtures beyond the feeds already listed (being researched, each one needs its terms checked and written into LICENCES.md), the visual pass on hierarchy and score presentation, and the "smarter" defaults.
+
+## Channels: what the map can and cannot say
+
+The map is a rights map, not a fixture listing. It records which broadcaster normally holds a competition in a country, and that is all it can support. So:
+
+- The match sheet says "usually carried by these broadcasters in this country", followed by "this is a rights map, not a listing for this match".
+- The "checked" badge is reserved for a fixture-specific listing for that country. No such entry exists yet, so nothing on the sheet claims a per-match confirmation.
+- An entry may only be shown as confirmed when it carries a fixture id, which `Broadcast.lookup` now requires before it sets the verified flag.
+- The MBC 2 free-to-air row for the CAF Champions League was removed. It was a broad competition-level claim, and CAF's own where-to-watch notice for the AFCON 2027 qualifiers names beIN in MENA, Egypt included, without MBC 2. A rights row is not evidence of free access.

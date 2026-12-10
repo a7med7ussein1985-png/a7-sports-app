@@ -102,7 +102,10 @@ object Broadcast {
             val ch = channelsOf(exact)
             if (ch.isEmpty()) return null
             val s = exact.optString("season")
-            val fresh = s.isBlank() || s == season
+            // A rights row is season-level, so it can never confirm a single match. Only an entry that names a fixture
+            // is treated as a per-match confirmation, and no such entry exists yet.
+            val fixtureSpecific = exact.optString("fixture").isNotBlank()
+            val fresh = fixtureSpecific && (s.isBlank() || s == season)
             return BroadcastInfo(ch, fresh, exact.optString("verified_at").ifBlank { null }, s.ifBlank { null }, exact.optString("note").ifBlank { null })
         }
         val rule = rules.firstOrNull { r ->
