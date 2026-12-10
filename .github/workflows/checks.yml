@@ -29,10 +29,16 @@ jobs:
       - name: No credential in the build
         working-directory: A7Sports
         run: |
-          f=$(find app/build/generated -name BuildConfig.java | head -1)
-          echo "checking $f"
-          grep -q 'FD_KEY = ""' "$f" || { echo "::error::FD_KEY is not empty in a CI build, refusing to publish a credential"; exit 1; }
-          echo "FD_KEY is empty, no key compiled into this build"
+          fail=0
+          for f in $(find app/build/generated -name BuildConfig.java); do
+            echo "checking $f"
+            if grep -qE 'FD_KEY = "[^"]+"' "$f"; then
+              echo "::error::FD_KEY has a value in $f, refusing to publish a credential"
+              fail=1
+            fi
+          done
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "no data key compiled into any variant of this build"
       - name: Checksums and test report
         working-directory: A7Sports
         run: |
