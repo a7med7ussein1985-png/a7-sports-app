@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -102,6 +103,16 @@ fun ErrorState(onRetry: () -> Unit, message: String? = null) {
         icon = if (offline) Icons.Default.CloudOff else Icons.Default.Refresh,
         actionLabel = stringResource(R.string.retry),
         onAction = onRetry
+    )
+}
+
+/** Shown when a football-data screen has nothing because this build ships no key. Says where to get one. */
+@Composable
+fun NeedsKeyState() {
+    EmptyState(
+        title = stringResource(R.string.no_data),
+        body = stringResource(R.string.fd_key_note),
+        icon = Icons.Default.Lock
     )
 }
 

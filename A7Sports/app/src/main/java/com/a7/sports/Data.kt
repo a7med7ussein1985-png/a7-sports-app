@@ -73,7 +73,7 @@ object Config { const val fdBase = "https://api.football-data.org/v4" }
  * makes no football-data call and shows what it already has, rather than failing or inventing anything.
  */
 object Fd {
-    @Volatile var key: String = BuildConfig.FD_KEY
+    var key by mutableStateOf(BuildConfig.FD_KEY)
     val hasKey: Boolean get() = key.isNotBlank()
     fun resolve(c: Context) { key = S.fdKey(c).trim().ifBlank { BuildConfig.FD_KEY } }
 }

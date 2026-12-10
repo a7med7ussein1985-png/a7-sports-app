@@ -364,8 +364,11 @@ fun HomeScreen(goTab: (Int) -> Unit) {
         item { TriviaCard() }
         if (!loading && all.isEmpty()) item {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
-                if (Store.fdError) ErrorState(onRetry = { scope.launch { Store.refresh() } })
-                else EmptyState(title = stringResource(R.string.empty_title), body = stringResource(R.string.empty_matches_body), icon = Icons.Default.SportsSoccer)
+                when {
+                    !Fd.hasKey -> NeedsKeyState()
+                    Store.fdError -> ErrorState(onRetry = { scope.launch { Store.refresh() } })
+                    else -> EmptyState(title = stringResource(R.string.empty_title), body = stringResource(R.string.empty_matches_body), icon = Icons.Default.SportsSoccer)
+                }
             }
         }
         if (live.isNotEmpty()) {
@@ -506,8 +509,11 @@ fun MatchesScreen() {
                 }
             }
             waiting -> LoadingState()
-            shown.isEmpty() -> if (Store.fdError && all.isEmpty()) ErrorState(onRetry = { scope.launch { Store.refresh() } })
-                else EmptyState(title = stringResource(R.string.no_matches), body = stringResource(R.string.empty_matches_body), icon = Icons.Default.SportsSoccer)
+            shown.isEmpty() -> when {
+                !Fd.hasKey -> NeedsKeyState()
+                Store.fdError && all.isEmpty() -> ErrorState(onRetry = { scope.launch { Store.refresh() } })
+                else -> EmptyState(title = stringResource(R.string.no_matches), body = stringResource(R.string.empty_matches_body), icon = Icons.Default.SportsSoccer)
+            }
             else -> LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 shown.groupBy { it.compName }.forEach { (comp, ms) ->
                     item(key = "h$comp") {
@@ -574,7 +580,7 @@ fun TablesScreen() {
             val s = scorers
             when {
                 s == null -> LoadingState()
-                s.isEmpty() -> ErrorState(onRetry = { scorers = null; retryKey++ })
+                s.isEmpty() -> if (!Fd.hasKey) NeedsKeyState() else ErrorState(onRetry = { scorers = null; retryKey++ })
                 else -> LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
                     items(s.withIndex().toList()) { (i, x) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -591,7 +597,7 @@ fun TablesScreen() {
         val r = rows
         when {
             r == null -> LoadingState()
-            err || r.isEmpty() -> ErrorState(onRetry = { rows = null; retryKey++ })
+            err || r.isEmpty() -> if (!Fd.hasKey) NeedsKeyState() else ErrorState(onRetry = { rows = null; retryKey++ })
             else -> LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
                 item {
                     TextButton(onClick = {

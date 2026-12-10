@@ -23,6 +23,17 @@ Fix: uninstall the old A7 SPORTS first, then install the new file. Uninstalling 
 - Internet for fixtures, tables and news. What is already loaded keeps working offline.
 - Notification permission for alerts. Alerts are a background check about every 15 minutes, not instant.
 - Coarse location is optional and only picks the region and time zone.
+- A football-data.org key, for live scores, tables and top scorers. See the next section.
+
+## Live scores need your own free key
+
+The APK on the download link carries no key, on purpose: it is a public file, so a key inside it would be public too. Until a key is entered, those screens say there is no data yet instead of showing something wrong.
+
+1. Sign up at football-data.org and copy the free key from your account page.
+2. In the app: More, Settings, Data source, the field labelled "football-data.org key (optional)".
+3. Paste the key. It is stored on this phone only and is never written to the repository or the APK.
+
+The Arab and African fixtures from TheSportsDB do not need this key.
 
 ## Rolling back
 
