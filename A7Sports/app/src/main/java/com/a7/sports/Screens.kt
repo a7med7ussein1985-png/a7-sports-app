@@ -701,21 +701,10 @@ fun TablesScreen() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
                 items(r) { x ->
-                    // Zones are named, not only coloured: a screen reader and a colour-blind member get the same meaning.
-                    val zone = zoneOf(x.pos, r.size)
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(4.dp).height(26.dp).clip(RoundedCornerShape(2.dp)).background(
-                            when (zone) { Zone.TITLE -> MaterialTheme.colorScheme.primary; Zone.RELEGATION -> MaterialTheme.colorScheme.error; else -> Color.Transparent }))
-                        Spacer(Modifier.width(4.dp))
-                        Text("${x.pos}", Modifier.width(24.dp))
+                        Text("${x.pos}", Modifier.width(28.dp))
                         Crest(x.crest, 24); Spacer(Modifier.width(8.dp))
                         Text(Names.team(x.team, ar), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val form = remember(x.team, r) { lastFive(x.team, Store.all()) }
-                        if (form.isNotEmpty()) Text(form.joinToString(" "), fontSize = 9.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
-                        if (zone != Zone.NONE) Text(
-                            if (zone == Zone.TITLE) stringResource(R.string.zone_title) else stringResource(R.string.zone_down),
-                            fontSize = 10.sp, color = if (zone == Zone.TITLE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                         listOf(x.played, x.won, x.draw, x.lost, x.gd).forEach { Text("$it", Modifier.width(34.dp), fontSize = 12.sp) }
                         Text("${x.pts}", Modifier.width(34.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                     }
