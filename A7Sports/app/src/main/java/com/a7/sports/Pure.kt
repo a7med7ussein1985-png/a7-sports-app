@@ -30,7 +30,7 @@ fun standingsCsv(rows: List<StandRow>): String {
 /** Rough topic label for a news headline, used for the category chips. Returns "transfer", "injury", "match" or null. */
 fun newsCategory(title: String): String? {
     val t = title.lowercase()
-    val transfer = listOf("transfer", "signs", "signing", "loan", "deal", "contract", "صفقة", "انتقال", "يوقع", "التعاقد", "تعاقد", "إعارة")
+    val transfer = listOf("transfer", "sign", "loan", "deal", "contract", "صفقة", "انتقال", "يوقع", "التعاقد", "تعاقد", "إعارة")
     val injury = listOf("injur", "ruled out", "sidelined", "إصابة", "مصاب", "يغيب", "غياب")
     val match = listOf("match", "result", "score", "win", "draw", "defeat", "مباراة", "نتيجة", "فوز", "تعادل", "خسارة", "لقاء")
     return when {
@@ -41,8 +41,63 @@ fun newsCategory(title: String): String? {
     }
 }
 
+/** What a screen should show. Kept here so the mapping can be unit-tested without a phone. */
+enum class UiState { LOADING, EMPTY, ERROR, CONTENT }
+
+/** Decides between a loading spinner, an empty message, an error with retry, and the content itself. */
+fun uiState(hasContent: Boolean, loading: Boolean, failed: Boolean): UiState = when {
+    hasContent -> UiState.CONTENT
+    loading -> UiState.LOADING
+    failed -> UiState.ERROR
+    else -> UiState.EMPTY
+}
+
+/** Favourite ids in the order the member saved them; ids with no saved place go last, by id. */
+fun favOrder(saved: List<Int>, ids: Set<Int>): List<Int> =
+    ids.sortedWith(compareBy<Int>({ val i = saved.indexOf(it); if (i < 0) Int.MAX_VALUE else i }, { it }))
+
+/** Favourites as they are written to storage. */
+fun favSerialize(ids: Collection<Int>): Set<String> = ids.map { it.toString() }.toSet()
+
+/** Favourites as they are read back; anything that is not a number is dropped. */
+fun favParse(raw: Set<String>?): Set<Int> = raw.orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+
 /** True when the headline mentions one of the team names (case-insensitive; names under 3 characters are ignored). */
 fun mentionsTeam(title: String, names: List<String>): Boolean {
     val t = title.lowercase()
     return names.any { n -> val k = n.trim().lowercase(); k.length >= 3 && t.contains(k) }
 }
+
+// ---- Competition ordering: the global leagues a fan looks for first, then the local ones. ----
+
+/** Global competitions, in the order a football fan checks them. Matched on the English name from the feed. */
+private val GLOBAL_ORDER = listOf(
+    "premier league", "primera", "la liga", "serie a", "bundesliga", "ligue 1",
+    "champions league", "europa league", "conference league", "eredivisie", "primeira", "championship"
+)
+
+/** Local competitions: the Egyptian league first, then the rest of the Arab and African ones. */
+private val LOCAL_ORDER = listOf(
+    "premier league egypt", "egyptian", "egypt", "saudi", "uae", "qatar", "morocco", "tunisia", "algeria", "caf", "africa"
+)
+
+/** True when a competition is a local (Arab or African) one rather than a global league. */
+fun isLocalComp(name: String): Boolean = LOCAL_ORDER.any { name.lowercase().contains(it) }
+
+/**
+ * Sort key for a competition. Global leagues come first in fan order, then the local ones, then anything unknown
+ * last, so the Egyptian league is grouped with the local section instead of being lost at the end of a global list.
+ */
+fun competitionRank(name: String): Int {
+    val n = name.lowercase()
+    // A local marker wins over a global one, so "CAF Champions League" is grouped with the local competitions.
+    val l = LOCAL_ORDER.indexOfFirst { n.contains(it) }
+    if (l >= 0) return 100 + l
+    val g = GLOBAL_ORDER.indexOfFirst { n.contains(it) }
+    if (g >= 0) return g
+    return 500
+}
+
+/** Competitions in display order: global first, then local, each group in its own order. */
+fun orderedComps(names: Collection<String>): List<String> =
+    names.distinct().sortedWith(compareBy({ competitionRank(it) }, { it }))

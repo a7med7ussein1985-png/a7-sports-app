@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Three short screens shown once, after the intro. */
+/** Three short screens shown once, after the intro. Skippable at any point; the last one says what the app does with data. */
 @Composable
 fun TourScreen(onDone: () -> Unit) {
     val ctx = LocalContext.current
@@ -34,7 +34,7 @@ fun TourScreen(onDone: () -> Unit) {
     val pages = listOf(
         R.string.tour_1_title to R.string.tour_1_text,
         R.string.tour_2_title to R.string.tour_2_text,
-        R.string.tour_3_title to R.string.tour_3_text
+        R.string.privacy_title to R.string.tour_privacy_text
     )
     val last = page == pages.size - 1
     fun finish() { S.setTourDone(ctx); onDone() }

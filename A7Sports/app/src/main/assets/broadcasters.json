@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-10",
+  "note": "A rights map, not a fixture listing. It says which broadcaster normally holds a competition in a country. It cannot say that one particular match is on one particular channel, and it makes no free-to-air claim. Only an entry with a fixture id may be shown as a per-match confirmation; everything from this map is shown as 'usually carried by'.",
+  "entries": [
+    {
+      "comp": "4829",
+      "comp_name": "Egyptian Premier League",
+      "country": "EG",
+      "season": "2026-27",
+      "verified_at": "2026-12-10",
+      "channels": [
+        {
+          "name": "ON Sport 1",
+          "free": false,
+          "links": [
+            "https://www.onsport.tv/"
+          ]
+        },
+        {
+          "name": "ON Sport 2",
+          "free": false,
+          "links": [
+            "https://www.onsport.tv/"
+          ]
+        },
+        {
+          "name": "ON Sport Plus",
+          "free": false,
+          "links": [
+            "https://www.onsport.tv/"
+          ]
+        },
+        {
+          "name": "ON Sport Max",
+          "free": false,
+          "links": [
+            "https://www.onsport.tv/"
+          ]
+        }
+      ],
+      "note": "Exclusive rights in Egypt.",
+      "rights_only": true
+    },
+    {
+      "comp": "4668",
+      "comp_name": "Saudi Pro League",
+      "country": "SA",
+      "season": "2026-27",
+      "verified_at": "2026-12-10",
+      "channels": [
+        {
+          "name": "Thannah",
+          "free": false,
+          "links": []
+        }
+      ],
+      "note": "Exclusive from the 2025-26 season. Ignore older pages that still name the previous holder.",
+      "rights_only": true
+    },
+    {
+      "comp": "5945",
+      "comp_name": "CAF Champions League",
+      "country": "MENA",
+      "season": "2026-27",
+      "verified_at": "2026-12-10",
+      "channels": [
+        {
+          "name": "beIN Sports",
+          "free": false,
+          "links": [
+            "https://www.beinsports.com/"
+          ]
+        }
+      ],
+      "note": "beIN holds the competition in MENA. No free-to-air claim is made here: that needs a fixture-specific listing.",
+      "rights_only": true
+    }
+  ],
+  "rules": [
+    {
+      "comps": [
+        "PL",
+        "PD",
+        "FL1",
+        "CL",
+        "EL",
+        "EC"
+      ],
+      "country": "MENA",
+      "channels": [
+        {
+          "name": "beIN Sports",
+          "free": false,
+          "links": [
+            "https://www.beinsports.com/"
+          ]
+        }
+      ],
+      "note": "Rights holder in the Middle East and North Africa. The exact channel number depends on the round.",
+      "rights_only": true
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+name: Checks
+# Runs only on the enhancements branches, so the APK route on main is untouched.
+on:
+  push:
+    branches: ['enhancements/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: 8.7 }
+      - name: Unit tests
+        working-directory: A7Sports
+        run: gradle :app:testDebugUnitTest --no-daemon
+      # Keyless on purpose: these APKs are uploaded as build artifacts and must not carry a live credential.
+      - name: Debug build
+        working-directory: A7Sports
+        run: gradle :app:assembleDebug --no-daemon
+      - name: Release build (unsigned)
+        working-directory: A7Sports
+        run: gradle :app:assembleRelease --no-daemon
+      # Fails the build if a CI-built APK would carry a data key. The public APK must never contain a credential.
+      - name: No credential in the build
+        working-directory: A7Sports
+        run: |
+          fail=0
+          for f in $(find app/build/generated -name BuildConfig.java); do
+            echo "checking $f"
+            if grep -qE 'FD_KEY = "[^"]+"' "$f"; then
+              echo "::error::FD_KEY has a value in $f, refusing to publish a credential"
+              fail=1
+            fi
+          done
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "no data key compiled into any variant of this build"
+      - name: Checksums and test report
+        working-directory: A7Sports
+        run: |
+          echo "### SHA-256" >> "$GITHUB_STEP_SUMMARY"
+          for f in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            [ -f "$f" ] && echo "\`$(sha256sum "$f" | cut -d" " -f1)  $(basename "$f")\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "### Unit tests" >> "$GITHUB_STEP_SUMMARY"
+          find app/build/test-results -name '*.xml' -exec grep -h -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' {} \; >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-report
+          path: |
+            A7Sports/app/build/reports/tests/**
+            A7Sports/app/build/test-results/**

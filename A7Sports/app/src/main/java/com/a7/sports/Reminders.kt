@@ -66,13 +66,13 @@ class ReminderReceiver : BroadcastReceiver() {
 }
 
 object Favs {
-    fun get(c: Context): Set<Int> = Reminders.prefs(c).getStringSet("favs", emptySet())!!.mapNotNull { it.toIntOrNull() }.toSet()
+    fun get(c: Context): Set<Int> = favParse(Reminders.prefs(c).getStringSet("favs", emptySet()))
     fun name(c: Context, id: Int): String = Reminders.prefs(c).getString("favn_$id", "") ?: ""
     fun toggle(c: Context, id: Int, name: String): Set<Int> {
         val s = get(c).toMutableSet()
         val e = Reminders.prefs(c).edit()
         if (!s.add(id)) { s.remove(id); e.remove("favn_$id"); e.remove("favat_$id") } else { e.putString("favn_$id", name); e.putLong("favat_$id", System.currentTimeMillis()) }
-        e.putStringSet("favs", s.map { it.toString() }.toSet()).apply()
+        e.putStringSet("favs", favSerialize(s)).apply()
         return s
     }
     /** When the team was added to favourites (0 if unknown). */
@@ -80,7 +80,7 @@ object Favs {
     /** The followed teams in the saved order (teams with no saved place go last, by id). */
     fun ordered(c: Context, ids: Set<Int>): List<Int> {
         val saved = (Reminders.prefs(c).getString("favorder", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }
-        return ids.sortedWith(compareBy<Int>({ val i = saved.indexOf(it); if (i < 0) Int.MAX_VALUE else i }, { it }))
+        return favOrder(saved, ids)
     }
     /** Moves one followed team up (up = true) or down in the saved order. */
     fun move(c: Context, current: List<Int>, id: Int, up: Boolean) {

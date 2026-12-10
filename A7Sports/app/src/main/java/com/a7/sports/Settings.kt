@@ -42,6 +42,10 @@ object S {
     fun tone(c: Context) = p(c).getString("tone", "")!!
     fun setTone(c: Context, v: String) = p(c).edit().putString("tone", v).apply()
     fun key(c: Context) = p(c).getString("tsdbkey", "")!!
+
+    /** football-data.org token typed by the member on this phone. Never compiled into the app. */
+    fun fdKey(c: Context) = p(c).getString("fdkey", "")!!
+    fun setFdKey(c: Context, v: String) = p(c).edit().putString("fdkey", v.trim()).apply()
     fun introSound(c: Context) = p(c).getBoolean("introsound", true)
     fun setIntroSound(c: Context, v: Boolean) = p(c).edit().putBoolean("introsound", v).apply()
     fun autoFav(c: Context) = p(c).getBoolean("autofav", true)

@@ -11,11 +11,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: 8.7 }
+      # No football-data key is passed here on purpose. This APK is committed to a public repository and
+      # downloadable by anyone, so it must never carry a live credential. The member can paste their own
+      # free key in the app's Settings, where it stays on the phone.
       - name: Build
         working-directory: A7Sports
         run: gradle :app:assembleDebug --no-daemon
-        env:
-          ORG_GRADLE_PROJECT_FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: A7-SPORTS-debug-apk
@@ -27,5 +28,7 @@ jobs:
           git config user.name github-actions
           git config user.email actions@github.com
           git add -f out/A7-SPORTS.apk
-          git commit -m "Add built APK"
+          git commit -m "Add built APK" || echo "no change to the APK"
+          # Rebase first: a push that lands while this build runs would otherwise make this step fail.
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push

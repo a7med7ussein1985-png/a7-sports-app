@@ -1,0 +1,127 @@
+# CHANGES
+
+Branch `enhancements/all-features`, started from `main` at commit `dec514b`.
+Nothing on `main` is touched by this branch, so the APK link already in use keeps working.
+
+## Part A status
+
+| # | Item | Status | What it is now |
+|---|------|--------|----------------|
+| 1 | Live scores and fixtures by day | PARTLY | Fixtures, schedules and scores come from football-data.org for the competitions its free tier covers, and Arab and African fixtures from TheSportsDB's free tier. The free tier's scores are delayed and true live scores are a paid plan there, so the app's "Live" label follows the feed's in-play status and can lag the match. Neither free tier carries per-match event detail. |
+| 2 | Standings tables | PARTLY | Tables and top scorers work for the configured competitions. Full coverage of every Arab and African league is limited by what the free tiers return. |
+| 3 | Goal and match alerts, reminders | PARTLY | A WorkManager check about every 15 minutes plus exact-time reminders, both on the phone. No server push and no paid service. |
+| 4 | Offline, empty and error states on every screen | BUILT | `StateViews.kt` gives one loading view, one empty view and one error view with retry, used on Home, Matches, Tables, News, Predictions, Favourites and Saved. The error view says plainly when the phone is offline. No screen can be blank. |
+| 5 | Favourites for teams and leagues | IMPROVED | Persistence moved behind tested helpers (`favOrder`, `favSerialize`, `favParse`). Order, mute and add-date behaviour unchanged. |
+| 6 | News feed and saved news | PARTLY | Headline, source name and link only, never article text. Feed terms are in LICENCES.md. |
+| 7 | Next-match widget | IMPROVED | Empty and offline wording added. |
+| 8 | Team and player profiles and stats | NEEDS SOURCE | Team sheet shows recent form and next matches from loaded fixtures. Player statistics have no free source that allows this use, so the section shows an honest "no data yet" note. |
+| 9 | Lineups and match event timeline | NEEDS SOURCE | Data layer and screen section in place behind an interface, showing "no data yet". No free source qualifies. |
+| 10 | Local search for teams, players and matches | BUILT | `Search.kt` plus the search box on Matches: fixtures already loaded, both team names in both languages, competition names, venues, and players from scorer tables already cached. No network calls at all. |
+| 11 | Highlight videos | NEEDS SOURCE | Link-out to a YouTube search for the fixture. Nothing embedded. |
+| 12 | Transfers news | NEEDS SOURCE | Data layer in place behind an interface, showing "no data yet". No free source qualifies. |
+| 13 | Shot charts and heatmaps | NOT PLANNED | No code, no screen, no link. |
+| 14 | Live video or TV streaming | NOT PLANNED | No code. The app holds no broadcast rights. |
+| 15 | Predictions marketplace with purchases | NOT PLANNED | The existing free predictions game stays as it is. |
+| 16 | Betting odds and betting pages | NOT PLANNED | No code, no link. |
+| 17 | Sign-in and accounts | DEFERRED | The app works with no account. |
+| 18 | Ads and consent management | NOT PLANNED | No advertising or analytics SDK. |
+| 19 | Themes, language, RTL and LTR | IMPROVED | Light, dark and system themes, Arabic and English, RTL supported, contrast and touch targets raised to the Part B numbers. |
+| 20 | Onboarding and intro screens | IMPROVED | Tour is skippable and now states the privacy position in one screen. |
+| 21 | Backup of favourites | DONE | Manual export and restore in Settings. Android auto backup is off by decision below. |
+| 22 | Wear OS companion | DEFERRED | Needs its own module. |
+| 23 | Crash reporting | KEPT | The app's own crash log on the phone, shared only when the member taps share. No third party SDK. |
+| 24 | Trivia and text-to-speech | KEPT | Unchanged. Smoke tested only. |
+
+## Decisions taken on this branch
+
+The owner delegated these. Each one is written down with its reason.
+
+1. **Debuggable in release builds: off.** Set explicitly with `isDebuggable = false` in the release build type so no later change can switch it on by accident. Reason: a debuggable release exposes the process to any app on the phone.
+2. **Android backup: off.** `android:allowBackup="false"` plus extraction rules that exclude cloud backup and device transfer. Reason: everything the app keeps is local and personal, and the spec asks for no personal data leaving the phone by default. What it means for favourites: they stay on this phone only, so a new phone starts empty unless the member uses Settings, Backup, Save and then Restore on the new phone.
+3. **CI keeps committing the APK, and CI builds it keyless.** Reason: the raw download link the owner already uses depends on it, and he asked for it to keep working. The build that produces that file no longer receives any credential, so what the link serves carries no key. Details under decision 6.
+4. **Free data sources.** football-data.org free tier for fixtures, schedules, delayed scores, tables and scorers where it covers them (their pricing page lists live scores as a paid plan, and their docs put lineups, substitutions and cards behind paid headers); TheSportsDB free tier for Arab and African fixtures and tables. Neither free tier allows lineups, match event timelines, player statistics or transfer data at this scale, so those four are built as interfaces with a stub that says "no data yet" and never shows invented data. No paid source is used anywhere.
+5. **News feeds stay as they are.** Headline, source and link only. The terms of the newspaper feeds are written in LICENCES.md; trimming that list is a one-line change if the owner wants it.
+6. **No credential in anything published.** The CI build gets no football-data key at all: the `FOOTBALL_DATA_KEY` secret is no longer passed to Gradle in either workflow, so `BuildConfig.FD_KEY` is empty in every APK CI produces, including the one the public link serves. A key can still be used in two ways that stay off the public link: a local build passing `-PFOOTBALL_DATA_KEY=...`, or the member pasting their own free key in Settings, where it is stored on the phone only. With no key the app makes no football-data request and shows what is already cached instead of failing or inventing anything.
+
+The tradeoff: the public APK shows fixtures, tables and scorers only after a key is entered on the phone. That is the price of not shipping a credential to anyone who downloads the file. The alternative considered and rejected was leaving the secret in the CI build and trusting a rotation; rotating and rebuilding the same way would have published the new key in the next public APK, which is the same problem again.
+
+## Open item for the owner: the football-data.org API key
+
+The key is not rotated, not deleted and not touched by me. It is already public: earlier builds compiled it into APKs that are committed in this repository, so it should be treated as exposed, and it stays in the git history of both `main` and this branch because rewriting history was ruled out.
+
+What he has to do, in this order:
+
+1. Revoke the old key at football-data.org if it is still active. Rotation alone is not enough, and a new key put into the CI secret would be published again the same way.
+2. Live data that used that key may stop working until a new route is in place. On this branch the route is the member's own key typed in Settings, stored on the phone only. A server-side route that holds a key out of the app is a separate decision for him.
+3. If he wants his own local build to have a key baked in, he can pass `-PFOOTBALL_DATA_KEY=...` on his machine; nothing in the repository or in CI does that.
+
+## Changes in this branch, with the file each one touches
+
+1. `StateViews.kt` (new) - loading, empty and error views, an offline strip, `isOnline()`, `reducedMotion()`.
+2. `Search.kt` (new) - `localSearch()` over loaded fixtures and cached scorers.
+3. `Pure.kt` - `UiState`/`uiState()`, `favOrder()`, `favSerialize()`, `favParse()`.
+4. `Data.kt` - `Api.cachedPlayers()`.
+5. `Reminders.kt` - `Favs` uses the tested helpers.
+6. `Screens.kt` - search results grouped into Teams, Players and Matches; empty and error states; accessibility labels; 48 dp touch targets; the score animation and the live dot stop when the phone's animations are switched off; the prediction result icon now says right or wrong in words for a screen reader.
+7. `Theme.kt` (new) - colours, type and spacing defined once (Part C), plus `Space`, `MinTouch` and `A7Type`. The light-mode green moved from `#00985F` to `#007A4C` so white text on it and green text on white both clear 4.5:1 (was 3.71:1).
+8. `Sources.kt` (new) - interfaces and honest stubs for the NEEDS SOURCE items.
+9. `values/strings.xml` and `values-ar/strings.xml` - every new string in both languages.
+10. `AndroidManifest.xml` - `ACCESS_NETWORK_STATE`, backup off.
+11. `res/xml/data_extraction_rules.xml` (new) - no cloud backup, no device transfer.
+12. `app/build.gradle.kts` - `isDebuggable = false` in release.
+13. `SearchTest.kt`, `StateTest.kt` (new) - unit tests.
+14. `.github/workflows/checks.yml` (new) - unit tests plus debug and unsigned release builds on `enhancements/**` only.
+15. `Alerts.kt` - the 15-minute check now waits for a connection instead of running on a dead network, and the news feeds are read at most every 90 minutes rather than every quarter of an hour.
+16. `Tour.kt` - the third tour page is the privacy page, and Skip is on every page.
+17. `Pure.kt` - `newsCategory()` matched "signs" and "signing" but not "sign", so a headline like "Club sign new striker" was filed under no topic. Fixed. The existing unit test for it had never run in CI and was failing; it passes now.
+18. `MainActivity.kt` - the image loader caps its memory cache at 10 percent and its disk cache at 48 MB, so crests and thumbnails cannot fill an old phone.
+19. `CHANGES.md`, `LICENCES.md`, `PRIVACY.md`, `INSTALL.md`, `TEST-REPORT.md`.
+
+## Accessibility and contrast, as measured
+
+Contrast ratios were computed from the exact colour values in `Theme.kt`, not eyeballed.
+
+| Pair | Ratio | Target |
+|---|---|---|
+| Dark: text on background | 17.46:1 | 4.5:1 |
+| Dark: text on cards | 15.52:1 | 4.5:1 |
+| Dark: secondary text on cards | 9.79:1 | 4.5:1 |
+| Dark: green accent on background | 13.77:1 | 4.5:1 |
+| Dark: black text on the green accent | 14.61:1 | 4.5:1 |
+| Light: text on background | 16.82:1 | 4.5:1 |
+| Light: green accent on white | 5.40:1 | 4.5:1 |
+| Light: gold accent on white | 4.69:1 | 4.5:1 |
+| Light: blue accent on white | 5.75:1 | 4.5:1 |
+| Light: red accent on white | 5.62:1 | 4.5:1 |
+| Light: violet accent on white | 8.02:1 | 4.5:1 |
+
+Touch targets: the favourite star was 32 dp and is now 48 dp. Every other tappable control is a Material button, chip, card row or icon button at the default size, which is at least 48 dp.
+
+Text scaling: the app already applies the member's own text scale on top of the system scale, and screens scroll rather than clip.
+
+Status is never shown by colour alone: a live match says "Live" in words, a finished match says "FT", a postponed one says so, and a scored prediction carries a tick or a cross plus a spoken label.
+
+## Not done, and why
+
+- Screenshots and a TalkBack pass need a running emulator or a phone. Neither is available here, so TEST-REPORT.md says so instead of pretending.
+
+## Feedback round 1 (Dec 10, after he tested the build)
+
+1. **Competition order.** `competitionRank()` in `Pure.kt` puts the global leagues in the order a fan checks them (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, then the European cups and the rest), then the local competitions, Egyptian league first. A local marker wins over a global one, so the CAF Champions League sits with the local group instead of the global cups. `orderedComps()` is used for the Matches league chips, and the grouped match list follows the same order.
+2. **Global and local is scope, not language.** Matches carries عالمي / محلي chips that filter by competition scope through `isLocalComp()`. News already split by `Feed.local`. The language setting stays the only thing that changes language; English headlines do not appear because something is "global".
+3. **News opens inside the app.** `Reader.kt` opens the article's own page in a WebView with JavaScript off, a back arrow and an optional "open in browser" for the rare page that refuses. The browser handoff dialog is gone. The article is shown as the site's own page, never stripped and republished.
+4. **No source names or filler.** The news card shows the date only, and the source chip row is gone, so no attribution or "powered by" text is left in the interface. The feed list stays in the code and in LICENCES.md where it belongs.
+5. **Tests.** Three new unit tests for the ordering: global order, the Egyptian league in the local group, and `orderedComps()` output.
+
+Also corrected in this round: the docs used to say the free tier gives live scores. football-data.org's own pricing page lists live scores as a paid plan and their free tier as delayed scores, so the wording now says delayed, and the interface keeps the feed's in-play label rather than promising real time.
+
+Still open from this round: more than one licensed source for news and fixtures beyond the feeds already listed (being researched, each one needs its terms checked and written into LICENCES.md), the visual pass on hierarchy and score presentation, and the "smarter" defaults.
+
+## Channels: what the map can and cannot say
+
+The map is a rights map, not a fixture listing. It records which broadcaster normally holds a competition in a country, and that is all it can support. So:
+
+- The match sheet says "usually carried by these broadcasters in this country", followed by "this is a rights map, not a listing for this match".
+- The "checked" badge is reserved for a fixture-specific listing for that country. No such entry exists yet, so nothing on the sheet claims a per-match confirmation.
+- An entry may only be shown as confirmed when it carries a fixture id, which `Broadcast.lookup` now requires before it sets the verified flag.
+- The MBC 2 free-to-air row for the CAF Champions League was removed. It was a broad competition-level claim, and CAF's own where-to-watch notice for the AFCON 2027 qualifiers names beIN in MENA, Egypt included, without MBC 2. A rights row is not evidence of free access.

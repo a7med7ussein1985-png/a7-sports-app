@@ -46,4 +46,28 @@ class PureTest {
         assertFalse(mentionsTeam("Ab news", listOf("ab")))
         assertFalse(mentionsTeam("anything", emptyList()))
     }
+
+    @Test
+    fun globalLeaguesComeFirstInFanOrder() {
+        assertEquals(0, competitionRank("Premier League"))
+        assertTrue(competitionRank("Primera Division") < competitionRank("Serie A"))
+        assertTrue(competitionRank("Serie A") < competitionRank("Bundesliga"))
+        assertTrue(competitionRank("Bundesliga") < competitionRank("Ligue 1"))
+    }
+
+    @Test
+    fun egyptianLeagueSitsWithTheLocalOnesNotTheGlobalList() {
+        assertTrue(isLocalComp("Egyptian Premier League"))
+        assertTrue(competitionRank("Egyptian Premier League") >= 100)
+        assertTrue(competitionRank("Premier League") < competitionRank("Egyptian Premier League"))
+        assertTrue(competitionRank("Saudi Pro League") >= 100)
+        assertTrue(isLocalComp("CAF Champions League"))
+        assertFalse(isLocalComp("Premier League"))
+    }
+
+    @Test
+    fun orderedCompsPutsGlobalThenLocalThenUnknown() {
+        val out = orderedComps(listOf("Saudi Pro League", "Premier League", "Egyptian Premier League", "Serie A"))
+        assertEquals(listOf("Premier League", "Serie A", "Egyptian Premier League", "Saudi Pro League"), out)
+    }
 }
