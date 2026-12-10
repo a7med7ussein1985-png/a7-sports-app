@@ -430,6 +430,8 @@ fun MatchesScreen() {
     val l = if (searching) found.matches else all.filter { day.format(it.kickoff) == d }
     val waiting = Store.fd == null && Tsdb.matches.isEmpty() && !Store.fdError
     val scope = rememberCoroutineScope()
+    // Scope is about which football, not which language: global leagues, or the local ones. Language stays the language setting.
+    var scopeSel by remember { mutableIntStateOf(0) }
     Column {
         OutlinedTextField(q, { q = it }, singleLine = true, placeholder = { Text(stringResource(R.string.search_hint)) }, leadingIcon = { Icon(Icons.Default.Search, null) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp))
@@ -452,13 +454,15 @@ fun MatchesScreen() {
         if (!searching && l.isNotEmpty()) {
             LazyRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { FilterChip(onlyFav, { onlyFav = !onlyFav }, { Text(stringResource(R.string.favorites)) }, leadingIcon = { Icon(Icons.Default.Star, null, Modifier.size(16.dp)) }) }
+                item { FilterChip(scopeSel == 1, { scopeSel = if (scopeSel == 1) 0 else 1 }, { Text(stringResource(R.string.global_news)) }) }
+                item { FilterChip(scopeSel == 2, { scopeSel = if (scopeSel == 2) 0 else 2 }, { Text(stringResource(R.string.local)) }) }
                 item { FilterChip(league == null, { league = null }, { Text(stringResource(R.string.all)) }) }
-                items(l.distinctBy { it.compName }) { m ->
+                items(orderedComps(l.map { it.compName }).mapNotNull { name -> l.firstOrNull { it.compName == name } }) { m ->
                     FilterChip(league == m.compName, { league = if (league == m.compName) null else m.compName }, { Text(compLabel(m, ar)) })
                 }
             }
         }
-        val shown = l.filter { (league == null || it.compName == league) && (!onlyFav || it.homeId in favs || it.awayId in favs) }
+        val shown = l.filter { (league == null || it.compName == league) && (!onlyFav || it.homeId in favs || it.awayId in favs) && (scopeSel == 0 || (scopeSel == 2) == isLocalComp(it.compName)) }
         when {
             searching -> if (found.isEmpty) {
                 EmptyState(

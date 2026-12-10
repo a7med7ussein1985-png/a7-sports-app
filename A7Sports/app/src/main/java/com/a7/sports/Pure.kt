@@ -82,11 +82,7 @@ private val LOCAL_ORDER = listOf(
 )
 
 /** True when a competition is a local (Arab or African) one rather than a global league. */
-fun isLocalComp(name: String): Boolean {
-    val n = name.lowercase()
-    if (n.contains("egypt")) return true
-    return LOCAL_ORDER.any { n.contains(it) } && GLOBAL_ORDER.none { n.contains(it) }
-}
+fun isLocalComp(name: String): Boolean = LOCAL_ORDER.any { name.lowercase().contains(it) }
 
 /**
  * Sort key for a competition. Global leagues come first in fan order, then the local ones, then anything unknown
@@ -94,10 +90,11 @@ fun isLocalComp(name: String): Boolean {
  */
 fun competitionRank(name: String): Int {
     val n = name.lowercase()
-    val g = GLOBAL_ORDER.indexOfFirst { n.contains(it) }
-    if (g >= 0 && !n.contains("egypt")) return g
+    // A local marker wins over a global one, so "CAF Champions League" is grouped with the local competitions.
     val l = LOCAL_ORDER.indexOfFirst { n.contains(it) }
     if (l >= 0) return 100 + l
+    val g = GLOBAL_ORDER.indexOfFirst { n.contains(it) }
+    if (g >= 0) return g
     return 500
 }
 
