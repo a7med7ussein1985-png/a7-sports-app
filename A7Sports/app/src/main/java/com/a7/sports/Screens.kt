@@ -684,8 +684,13 @@ fun TablesScreen() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
                 items(r) { x ->
+                    // Zones are named, not only coloured: a screen reader and a colour-blind member get the same meaning.
+                    val zone = zoneOf(x.pos, r.size)
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${x.pos}", Modifier.width(28.dp))
+                        Box(Modifier.width(4.dp).height(26.dp).clip(RoundedCornerShape(2.dp)).background(
+                            when (zone) { Zone.TITLE -> MaterialTheme.colorScheme.primary; Zone.RELEGATION -> MaterialTheme.colorScheme.error; else -> Color.Transparent }))
+                        Spacer(Modifier.width(4.dp))
+                        Text("${x.pos}", Modifier.width(24.dp))
                         Crest(x.crest, 24); Spacer(Modifier.width(8.dp))
                         Text(Names.team(x.team, ar), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val form = remember(x.team, r) { lastFive(x.team, Store.all()) }

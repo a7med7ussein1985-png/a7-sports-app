@@ -235,5 +235,7 @@
     <string name="broadcast_estimated">Estimated, not checked for this season</string>
     <string name="broadcast_free">Free</string>
     <string name="broadcast_rights_note">Usually carried by these broadcasters in this country. This is a rights map, not a listing for this match.</string>
+    <string name="zone_title">Title race</string>
+    <string name="zone_down">Drop</string>
     <string name="broadcast_map_checked">Rights map last checked</string>
 </resources>
