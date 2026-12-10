@@ -404,6 +404,7 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val (favs, toggle) = rememberFavs()
     LaunchedEffect(Unit) { NewsStore.loadCached(); NewsStore.refresh() }
+    LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     val hiddenLg = S.hiddenLeagues(ctx)
     val all = Store.all().filter { it.compCode !in hiddenLg }
     val live = all.filter { isLive(it) }
@@ -411,17 +412,8 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     val mine = all.filter { (it.homeId in favs || it.awayId in favs) && (it.kickoff.time > now - 3 * 3600_000L) }.take(5)
     val loading = Store.fd == null && Tsdb.matches.isEmpty() && !Store.fdError
     val scope = rememberCoroutineScope()
-    // One second while a match is being played or starts within the hour, thirty seconds otherwise.
-    LaunchedEffect(Unit) {
-        while (true) {
-            val soon = all.any { isLive(it) || (it.kickoff.time - now) in 1..3_600_000L }
-            delay(if (soon) 1_000 else 30_000)
-            now = System.currentTimeMillis()
-        }
-    }
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (loading) item { Box(Modifier.fillMaxWidth().height(220.dp)) { LoadingState() } }
-        item { LastUpdatedRow(onRefresh = { scope.launch { Store.refresh(); S.setLastRefresh(ctx, System.currentTimeMillis()) } }) }
         item { TriviaCard() }
         item { Live365Section() }
         if (!loading && all.isEmpty()) item {
@@ -692,21 +684,10 @@ fun TablesScreen() {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
                 items(r) { x ->
-                    // Zones are named, not only coloured: a screen reader and a colour-blind member get the same meaning.
-                    val zone = zoneOf(x.pos, r.size)
                     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(4.dp).height(26.dp).clip(RoundedCornerShape(2.dp)).background(
-                            when (zone) { Zone.TITLE -> MaterialTheme.colorScheme.primary; Zone.RELEGATION -> MaterialTheme.colorScheme.error; else -> Color.Transparent }))
-                        Spacer(Modifier.width(4.dp))
-                        Text("${x.pos}", Modifier.width(24.dp))
+                        Text("${x.pos}", Modifier.width(28.dp))
                         Crest(x.crest, 24); Spacer(Modifier.width(8.dp))
                         Text(Names.team(x.team, ar), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val form = remember(x.team, r) { lastFive(x.team, Store.all()) }
-                        if (form.isNotEmpty()) Text(form.joinToString(" "), fontSize = 9.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
-                        if (zone != Zone.NONE) Text(
-                            if (zone == Zone.TITLE) stringResource(R.string.zone_title) else stringResource(R.string.zone_down),
-                            fontSize = 10.sp, color = if (zone == Zone.TITLE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                         listOf(x.played, x.won, x.draw, x.lost, x.gd).forEach { Text("$it", Modifier.width(34.dp), fontSize = 12.sp) }
                         Text("${x.pts}", Modifier.width(34.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
                     }
@@ -1197,24 +1178,5 @@ fun LiveBar(onClick: () -> Unit) {
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.status_live) + "  ${Names.team(m.home, ar)} ${m.homeScore ?: 0} - ${m.awayScore ?: 0} ${Names.team(m.away, ar)}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         if (live.size > 1) Text("+${live.size - 1}", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
-    }
-}
-
-/** "Last update" with a refresh button, so the member can see how old what he is reading is. */
-@Composable
-fun LastUpdatedRow(onRefresh: () -> Unit) {
-    val ctx = LocalContext.current
-    var at by remember { mutableStateOf(S.lastRefresh(ctx)) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (at <= 0L) stringResource(R.string.not_updated_yet)
-            else stringResource(R.string.last_update) + " " + S.df(ctx, "HH:mm").format(java.util.Date(at)),
-            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = { onRefresh(); at = System.currentTimeMillis() }) {
-            Icon(Icons.Default.Refresh, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.refresh), fontSize = 12.sp)
-        }
     }
 }
