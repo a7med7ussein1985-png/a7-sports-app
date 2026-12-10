@@ -148,36 +148,3 @@ fun koraPairs(html: String): Map<String, String> {
     }
     return out
 }
-
-/** Which part of the table a row sits in. Named zones, because colour alone is not a message. */
-enum class Zone { TITLE, MIDDLE, RELEGATION, NONE }
-
-/** Top four and bottom three, the usual shape of a league table; nothing when the table is too short to mean anything. */
-fun zoneOf(pos: Int, size: Int): Zone = when {
-    size < 8 -> Zone.NONE
-    pos <= 4 -> Zone.TITLE
-    pos > size - 3 -> Zone.RELEGATION
-    else -> Zone.MIDDLE
-}
-
-/** A comparable key for a headline: case, punctuation and spacing dropped, so the same story from two sources matches. */
-fun titleKey(title: String): String =
-    title.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").replace(Regex("\\s+"), " ").trim()
-
-/** Drops a story that already appeared from another source, keeping the first one. Order is preserved. */
-fun dedupeByTitle(items: List<Pair<String, String>>): List<Pair<String, String>> {
-    val seen = HashSet<String>()
-    return items.filter { (title, _) ->
-        val k = titleKey(title).take(60)
-        if (k.isBlank()) false else seen.add(k)
-    }
-}
-
-/** The news list with the same story kept once, whichever source printed it first. */
-fun dedupeNews(items: List<NewsItem>): List<NewsItem> {
-    val seen = HashSet<String>()
-    return items.filter { n ->
-        val k = titleKey(n.title).take(60)
-        k.isNotBlank() && seen.add(k)
-    }
-}

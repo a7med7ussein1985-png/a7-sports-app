@@ -132,21 +132,4 @@ class PureTest {
         assertEquals("Real Madrid", Names.team("Real Madrid", false))
         assertEquals("Some Unmapped Club", Names.team("Some Unmapped Club", true))
     }
-
-    @Test fun table_zones_are_named_and_bounded() {
-        assertEquals(Zone.TITLE, zoneOf(1, 20))
-        assertEquals(Zone.TITLE, zoneOf(4, 20))
-        assertEquals(Zone.MIDDLE, zoneOf(10, 20))
-        assertEquals(Zone.RELEGATION, zoneOf(18, 20))
-        assertEquals(Zone.NONE, zoneOf(1, 5))
-    }
-
-    @Test fun the_same_headline_from_two_sources_appears_once() {
-        val a = NewsItem("Al Ahly win the derby!", "https://a.example/1", "", null)
-        val b = NewsItem("al ahly win the derby", "https://b.example/2", "", null)
-        val c = NewsItem("Zamalek sign a new keeper", "https://c.example/3", "", null)
-        val out = dedupeNews(listOf(a, b, c))
-        assertEquals(2, out.size)
-        assertEquals("https://a.example/1", out[0].link)
-    }
 }
