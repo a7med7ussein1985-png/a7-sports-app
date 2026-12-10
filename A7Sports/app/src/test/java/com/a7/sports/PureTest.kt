@@ -149,4 +149,12 @@ class PureTest {
         assertEquals(2, out.size)
         assertEquals("https://a.example/1", out[0].link)
     }
+
+    @Test fun last_five_reads_results_newest_first() {
+        fun m(id: Long, hs: Int?, as_: Int?, day: Int) = Match(id, java.util.Date(1_700_000_000_000L + day * 86_400_000L), "FINISHED",
+            1, 2, "PL", "Premier League", null, "Al Ahly", null, "Zamalek", null, hs, as_)
+        val list = listOf(m(1, 2, 1, 1), m(2, 0, 0, 2), m(3, 1, 3, 3), m(4, 5, 0, 4), m(5, 1, 1, 5), m(6, 9, 9, 6))
+        assertEquals(listOf('W', 'D', 'L', 'D', 'W'), lastFive("Al Ahly", list))
+        assertEquals(emptyList<Char>(), lastFive("Unknown Club", list))
+    }
 }

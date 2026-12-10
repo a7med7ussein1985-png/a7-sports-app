@@ -13,9 +13,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -466,6 +468,7 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     selected?.let { MatchSheet(it) { selected = null } }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MatchesScreen() {
     val ctx = LocalContext.current
@@ -581,8 +584,8 @@ fun MatchesScreen() {
             }
             else -> LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 shown.groupBy { it.compName }.toList().sortedWith(compareBy({ competitionRank(it.first) }, { it.first })).forEach { (comp, ms) ->
-                    item(key = "h$comp") {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    stickyHeader(key = "h$comp") {
+                        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Crest(ms.first().compLogo, 24); Spacer(Modifier.width(8.dp))
                             Text(compLabel(ms.first(), ar), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         }
@@ -699,6 +702,9 @@ fun TablesScreen() {
                         Text("${x.pos}", Modifier.width(24.dp))
                         Crest(x.crest, 24); Spacer(Modifier.width(8.dp))
                         Text(Names.team(x.team, ar), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val form = remember(x.team, r) { lastFive(x.team, Store.all()) }
+                        if (form.isNotEmpty()) Text(form.joinToString(" "), fontSize = 9.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
                         if (zone != Zone.NONE) Text(
                             if (zone == Zone.TITLE) stringResource(R.string.zone_title) else stringResource(R.string.zone_down),
                             fontSize = 10.sp, color = if (zone == Zone.TITLE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)

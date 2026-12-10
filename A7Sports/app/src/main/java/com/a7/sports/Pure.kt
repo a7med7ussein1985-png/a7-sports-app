@@ -181,3 +181,23 @@ fun dedupeNews(items: List<NewsItem>): List<NewsItem> {
         k.isNotBlank() && seen.add(k)
     }
 }
+
+/**
+ * A club's last five finished results as W/D/L letters, newest first, worked out from matches already on the phone.
+ * No network call: when the app has not seen that club's matches the list is simply empty.
+ */
+fun lastFive(teamName: String, matches: List<Match>, take: Int = 5): List<Char> {
+    val key = Names.norm(teamName)
+    if (key.isBlank()) return emptyList()
+    return matches.asSequence()
+        .filter { it.status == "FINISHED" && it.homeScore != null && it.awayScore != null }
+        .filter { Names.norm(it.home) == key || Names.norm(it.away) == key }
+        .sortedByDescending { it.kickoff.time }
+        .take(take)
+        .map { m ->
+            val atHome = Names.norm(m.home) == key
+            val gf = if (atHome) m.homeScore ?: 0 else m.awayScore ?: 0
+            val ga = if (atHome) m.awayScore ?: 0 else m.homeScore ?: 0
+            if (gf > ga) 'W' else if (gf == ga) 'D' else 'L'
+        }.toList()
+}
