@@ -1,0 +1,5 @@
+name = "a7-sports-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+# No vars here on purpose: the football-data key is set once with `wrangler secret put FOOTBALL_DATA_KEY`
+# so it never appears in this file, in git, or in any response.

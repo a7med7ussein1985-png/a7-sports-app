@@ -1,3 +1,9 @@
+## A proxy Worker for the data key (item 50)
+
+- `worker/` holds a Cloudflare Worker that keeps the football-data.org key on the server: it answers only GET on the five read-only paths the app uses, caches for 60 seconds, logs nothing and never returns the key. The key is a Worker secret, never a file in this repo.
+- The app has one switch: `Config.workerBase`. While it is blank the app behaves exactly as before (direct calls, its own key if the member set one). Once the Worker is deployed the base is filled in and the app sends no key at all; `Fd.hasKey` then reports true so every screen stops asking for a key.
+- Not deployed yet: waiting on the account token from the vault. Nothing in the current APK depends on the Worker.
+
 ## Egyptian league table and scorers, from the Arabic feed
 
 - The tables screen now opens on الدوري المصري (feed competition 552) and دوري المحترفين المصري (6994), with the table and the scorers list from the same 365scores feed. football-data.org carries no Egyptian competition at all, so these two were absent before. Checked live: 20 rows for 552 with Arabic club names, played, won, drawn, lost, goal difference and points, and a ranked scorers table.
