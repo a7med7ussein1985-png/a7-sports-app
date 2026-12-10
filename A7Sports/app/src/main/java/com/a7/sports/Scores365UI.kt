@@ -82,7 +82,9 @@ fun TimelineDialog(g: GGame, onClose: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val deep = KoraIndex.linkFor(g.home, g.away)
-                    TextButton(onClick = { openLink(ctx, deep ?: Maps365.koraFor("", g.comp)) }) {
+                    // t() is composable, so the label is read before the click handler is built.
+                    val koraLabel = t("كورة بلس", "Kora Plus")
+                    TextButton(onClick = { Reader.open(deep ?: Maps365.koraFor("", g.comp), koraLabel) }) {
                         Text(if (deep != null) t("الماتش على كورة بلس", "This match on Kora Plus") else t("افتح على كورة بلس", "Open on Kora Plus"), fontSize = 13.sp)
                     }
                     Spacer(Modifier.weight(1f))

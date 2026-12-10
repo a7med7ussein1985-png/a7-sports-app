@@ -265,14 +265,14 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
                 if (flow.isNullOrEmpty()) Text(if (ar) "\u0627\u0644\u0623\u062d\u062f\u0627\u062b \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u062f\u0644\u0648\u0642\u062a\u064a" else "Match events are not available right now", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else flow.forEach { e -> EventRow(e) }
             }
-            TextButton(onClick = { openLink(ctx, Maps365.koraFor(m.compCode, m.compName)) }) {
+            TextButton(onClick = { Reader.open(Maps365.koraFor(m.compCode, m.compName), if (ar) "\u0643\u0648\u0631\u0629 \u0628\u0644\u0633" else "Kora Plus") }) {
                 Icon(Icons.Default.OpenInNew, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
                 Text((if (ar) "\u0643\u0648\u0631\u0629 \u0628\u0644\u0633: " else "Kora Plus: ") + (if (ar) "\u0627\u0644\u062f\u0648\u0631\u064a" else "competition"), fontSize = 13.sp)
             }
             // A club page on the same site, for the clubs we have a number for.
             listOf(m.home, m.away).forEach { club ->
                 Maps365.koraTeamFor(club)?.let { url ->
-                    TextButton(onClick = { openLink(ctx, url) }) {
+                    TextButton(onClick = { Reader.open(url, Names.team(club, ar)) }) {
                         Icon(Icons.Default.OpenInNew, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
                         Text((if (ar) "\u0643\u0648\u0631\u0629 \u0628\u0644\u0633: " else "Kora Plus: ") + Names.team(club, ar), fontSize = 13.sp)
                     }
@@ -769,8 +769,6 @@ fun NewsScreen() {
         // The broadcaster map refreshes itself from the published file; the bundled copy is the offline fallback.
         Broadcast.load(ctx); if (isOnline(ctx)) Broadcast.refresh(ctx)
     }
-    // An article opens in the reader inside the app; the back arrow brings the list back.
-    if (Reader.url != null) { ReaderScreen(onClose = { Reader.close() }); return }
     val news = NewsStore.items
     val pool = NewsStore.feeds().filter { cat == 0 || (cat == 1) == it.local }
     Column {

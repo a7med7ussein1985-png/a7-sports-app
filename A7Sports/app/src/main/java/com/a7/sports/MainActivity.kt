@@ -99,7 +99,11 @@ class MainActivity : ComponentActivity() {
                 val dn = LocalDensity.current
                 CompositionLocalProvider(LocalContentColor provides scheme.onBackground, LocalDensity provides Density(dn.density, dn.fontScale * Look.font)) {
                     AppBackground(dark) {
-                        if (intro) Intro { intro = false } else if (tour) TourScreen { tour = false } else App(mode) { mode = it; S.setTheme(ctx, it) }
+                        Box(Modifier.fillMaxSize()) {
+                            if (intro) Intro { intro = false } else if (tour) TourScreen { tour = false } else App(mode) { mode = it; S.setTheme(ctx, it) }
+                            // Any screen can open a page here. The reader sits above the app, so the screen under it keeps its place.
+                            if (Reader.url != null) ReaderScreen(onClose = { Reader.close() })
+                        }
                     }
                 }
             }

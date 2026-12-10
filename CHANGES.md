@@ -1,3 +1,8 @@
+## One reader for every page the app opens (item 17)
+
+- The in-app reader is now hosted above the whole app, not only inside the news tab, so the Kora Plus links on a match page and on the 365scores match sheet open there too instead of throwing the member out to a browser.
+- JavaScript stays off in the reader, so a page cannot run scripts on the phone, and the top bar keeps the one way out to the browser for a page that refuses to render. Video links still open in the browser, because a video player is not a reader.
+
 ## Share a table as a picture (item 16)
 
 - Next to the CSV share there is now "Share as image". It draws the table onto a picture with the app's own colours, the table name, the date and the club names, then hands it to the share sheet, so it can go straight into a group chat where a CSV would be useless.
