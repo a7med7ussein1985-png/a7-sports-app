@@ -1,3 +1,10 @@
+## Items 40 and 47, and the free tier covered honestly
+
+- Item 40: a match card now carries one spoken sentence for a screen reader (teams, score or kick-off time, competition, live or finished) instead of six separate pieces read one after another.
+- Item 47: a goal alert names the scorer and the minute when the Arabic event feed has them, and stays as it was when it does not.
+- The football-data free tier is a fixed set of twelve competitions. The app asks it only for eight of them (PL, PD, SA, BL1, FL1, CL, DED, PPL); the Brazilian league (BSA) and the English Championship (ELC), two more of the twelve, are now in the tables screen as well, so nothing it shows can reach a paid tier.
+- Every other competition keeps its own source on the same screens: the Egyptian league (tables and fixtures) and the Egyptian professionals league come from the Arabic feed, and the Saudi, UAE, Qatari, Moroccan, Tunisian and Algerian leagues from TheSportsDB. The Europa League and the Conference League have no free source at all, so they are not listed rather than shown empty.
+
 ## A proxy Worker for the data key (item 50)
 
 - `worker/` holds a Cloudflare Worker that keeps the football-data.org key on the server: it answers only GET on the five read-only paths the app uses, caches for 60 seconds, logs nothing and never returns the key. The key is a Worker secret, never a file in this repo.
