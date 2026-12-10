@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-10",
+  "note": "Our own broadcaster map. Every entry was checked by hand; nothing here comes from a third-party broadcaster API. An entry whose season is not the current season is shown as needing an update, never as verified.",
+  "entries": [
+    {
+      "comp": "4829",
+      "comp_name": "Egyptian Premier League",
+      "country": "EG",
+      "season": "2026-27",
+      "verified_at": "2026-12-10",
+      "channels": [
+        { "name": "ON Sport 1", "free": false, "links": ["https://www.onsport.tv/"] },
+        { "name": "ON Sport 2", "free": false, "links": ["https://www.onsport.tv/"] },
+        { "name": "ON Sport Plus", "free": false, "links": ["https://www.onsport.tv/"] },
+        { "name": "ON Sport Max", "free": false, "links": ["https://www.onsport.tv/"] }
+      ],
+      "note": "Exclusive rights in Egypt."
+    },
+    {
+      "comp": "4668",
+      "comp_name": "Saudi Pro League",
+      "country": "SA",
+      "season": "2026-27",
+      "verified_at": "2026-12-10",
+      "channels": [
+        { "name": "Thannah", "free": false, "links": [] }
+      ],
+      "note": "Exclusive from the 2025-26 season. Ignore older pages that still name the previous holder."
+    },
+    {
+      "comp": "5945",
+      "comp_name": "CAF Champions League",
+      "country": "MENA",
+      "season": "2026-27",
+      "verified_at": "2026-12-10",
+      "channels": [
+        { "name": "beIN Sports", "free": false, "links": ["https://www.beinsports.com/"] },
+        { "name": "MBC 2", "free": true, "links": [] }
+      ],
+      "note": "beIN carries the competition; some matches are free to air on MBC 2."
+    }
+  ],
+  "rules": [
+    {
+      "comps": ["PL", "PD", "FL1", "CL", "EL", "EC"],
+      "country": "MENA",
+      "channels": [{ "name": "beIN Sports", "free": false, "links": ["https://www.beinsports.com/"] }],
+      "note": "Rights holder in the Middle East and North Africa. The exact channel number depends on the round."
+    }
+  ]
+}

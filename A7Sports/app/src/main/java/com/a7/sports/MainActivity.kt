@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
         CrashLog.install(applicationContext)
         Net.init(applicationContext)
         Fd.resolve(applicationContext)
+        Broadcast.load(applicationContext)
         Img.init(applicationContext)
         if (s == null) S.bumpOpens(this)
         Reminders.ensureChannel(this)

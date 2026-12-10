@@ -208,6 +208,29 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
             }
             val shownEvents = evs.value
             if (shownEvents.isNullOrEmpty()) Text(stringResource(R.string.no_source_events), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Broadcasters come from our own map in assets, not from a broadcaster API. A fallback rule or an old
+            // season is shown as estimated, never as verified.
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.broadcast_title), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            val bi = remember(m.compCode) { Broadcast.lookup(m.compCode) }
+            if (bi == null) {
+                Text(stringResource(R.string.broadcast_none), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                bi.channels.forEach { ch ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Tv, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(ch.name, Modifier.weight(1f), fontSize = 13.sp)
+                        if (ch.free) Text(stringResource(R.string.broadcast_free), fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(
+                    if (bi.verified) stringResource(R.string.broadcast_verified) + " " + (bi.verifiedAt ?: "")
+                    else stringResource(R.string.broadcast_estimated),
+                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                bi.note?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
             else shownEvents.forEach { e -> Text(e.minute.toString() + "'  " + e.player, fontSize = 12.sp) }
             if (!venue.isNullOrBlank()) TextButton(onClick = {
                 try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(venue)))) } catch (e: Exception) { }
@@ -667,7 +690,11 @@ fun NewsScreen() {
     var topic by remember { mutableStateOf<String?>(null) } // transfer, injury, match
     var mine by remember { mutableStateOf(false) } // only headlines that mention a followed team
     val teamNames = remember { Favs.get(ctx).flatMap { id -> val nm = Favs.name(ctx, id); listOf(nm, Names.team(nm, true)) }.filter { it.isNotBlank() }.distinct() }
-    LaunchedEffect(Unit) { NewsStore.loadCached(); NewsStore.refresh(true) }
+    LaunchedEffect(Unit) {
+        NewsStore.loadCached(); NewsStore.refresh(true)
+        // The broadcaster map refreshes itself from the published file; the bundled copy is the offline fallback.
+        Broadcast.load(ctx); if (isOnline(ctx)) Broadcast.refresh(ctx)
+    }
     // An article opens in the reader inside the app; the back arrow brings the list back.
     if (Reader.url != null) { ReaderScreen(onClose = { Reader.close() }); return }
     val news = NewsStore.items

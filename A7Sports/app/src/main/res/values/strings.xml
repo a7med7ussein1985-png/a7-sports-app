@@ -229,4 +229,9 @@
     <string name="fd_key_label">football-data.org key (optional)</string>
     <string name="fd_key_note">The public download has no key in it, on purpose. Paste your own free key from football-data.org here to get live scores and tables; it is stored on this phone only. With no key the app shows what is already saved and nothing else.</string>
     <string name="reader_browser">Open in browser</string>
+    <string name="broadcast_title">Where to watch</string>
+    <string name="broadcast_none">No channel listed yet for this competition.</string>
+    <string name="broadcast_verified">Checked</string>
+    <string name="broadcast_estimated">Estimated, not checked for this season</string>
+    <string name="broadcast_free">Free</string>
 </resources>
