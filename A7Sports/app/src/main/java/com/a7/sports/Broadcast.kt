@@ -53,7 +53,8 @@ object Broadcast {
     } catch (e: Exception) { null }
 
     /** Returns false when the document is not a map we can use, so the caller can keep the copy it already has. */
-    private fun parse(text: String): Boolean = try {
+    private fun parse(text: String): Boolean {
+      try {
         val o = JSONObject(text)
         if (o.optInt("schema", 0) != SCHEMA) return false
         val e = o.optJSONArray("entries") ?: return false
@@ -68,8 +69,9 @@ object Broadcast {
         if (es.isEmpty() && rs.isEmpty()) return false
         entries = es
         rules = rs
-        true
-    } catch (e: Exception) { false }
+        return true
+      } catch (e: Exception) { return false }
+    }
 
     /** The current season as the map writes it, so an entry from an older season is never shown as verified. */
     fun currentSeason(now: Long = System.currentTimeMillis()): String {

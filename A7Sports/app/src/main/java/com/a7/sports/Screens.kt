@@ -208,6 +208,7 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
             }
             val shownEvents = evs.value
             if (shownEvents.isNullOrEmpty()) Text(stringResource(R.string.no_source_events), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else shownEvents.forEach { e -> Text(e.minute.toString() + "'  " + e.player, fontSize = 12.sp) }
             // Broadcasters come from our own map in assets, not from a broadcaster API. A fallback rule or an old
             // season is shown as estimated, never as verified.
             Spacer(Modifier.height(10.dp))
@@ -231,7 +232,6 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
                 )
                 bi.note?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            else shownEvents.forEach { e -> Text(e.minute.toString() + "'  " + e.player, fontSize = 12.sp) }
             if (!venue.isNullOrBlank()) TextButton(onClick = {
                 try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(venue)))) } catch (e: Exception) { }
             }) { Icon(Icons.Default.Place, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.map_open)) }
