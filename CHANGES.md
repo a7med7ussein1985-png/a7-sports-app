@@ -104,3 +104,13 @@ Status is never shown by colour alone: a live match says "Live" in words, a fini
 ## Not done, and why
 
 - Screenshots and a TalkBack pass need a running emulator or a phone. Neither is available here, so TEST-REPORT.md says so instead of pretending.
+
+## Feedback round 1 (Dec 10, after he tested the build)
+
+1. **Competition order.** `competitionRank()` in `Pure.kt` puts the global leagues in the order a fan checks them (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, then the European cups and the rest), then the local competitions, Egyptian league first. A local marker wins over a global one, so the CAF Champions League sits with the local group instead of the global cups. `orderedComps()` is used for the Matches league chips, and the grouped match list follows the same order.
+2. **Global and local is scope, not language.** Matches carries عالمي / محلي chips that filter by competition scope through `isLocalComp()`. News already split by `Feed.local`. The language setting stays the only thing that changes language; English headlines do not appear because something is "global".
+3. **News opens inside the app.** `Reader.kt` opens the article's own page in a WebView with JavaScript off, a back arrow and an optional "open in browser" for the rare page that refuses. The browser handoff dialog is gone. The article is shown as the site's own page, never stripped and republished.
+4. **No source names or filler.** The news card shows the date only, and the source chip row is gone, so no attribution or "powered by" text is left in the interface. The feed list stays in the code and in LICENCES.md where it belongs.
+5. **Tests.** Three new unit tests for the ordering: global order, the Egyptian league in the local group, and `orderedComps()` output.
+
+Still open from this round: more than one licensed source for news and fixtures beyond the feeds already listed (being researched, each one needs its terms checked and written into LICENCES.md), the visual pass on hierarchy and score presentation, and the "smarter" defaults.

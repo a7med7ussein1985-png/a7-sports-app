@@ -59,3 +59,7 @@ Removing any of these is a one-line change in `FEEDS` in `Data.kt`.
 ## Music and video
 
 No music or video is bundled. Highlight links open a YouTube search in the browser; nothing is embedded.
+
+## How articles are shown
+
+News headlines come from the publishers' own public RSS feeds: headline, link, date and the thumbnail the feed carries. Tapping a headline opens the publisher's own page inside the app's reader (a WebView with JavaScript off). The app does not copy, strip or republish article text, and the feed is only used to point at the publisher's page. If a publisher's terms do not allow even that, removing the feed is a one-line change in `FEEDS`.
