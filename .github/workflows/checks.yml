@@ -25,6 +25,14 @@ jobs:
       - name: Release build (unsigned)
         working-directory: A7Sports
         run: gradle :app:assembleRelease --no-daemon
+      # Fails the build if a CI-built APK would carry a data key. The public APK must never contain a credential.
+      - name: No credential in the build
+        working-directory: A7Sports
+        run: |
+          f=$(find app/build/generated -name BuildConfig.java | head -1)
+          echo "checking $f"
+          grep -q 'FD_KEY = ""' "$f" || { echo "::error::FD_KEY is not empty in a CI build, refusing to publish a credential"; exit 1; }
+          echo "FD_KEY is empty, no key compiled into this build"
       - name: Checksums and test report
         working-directory: A7Sports
         run: |
