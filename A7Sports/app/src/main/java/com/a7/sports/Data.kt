@@ -70,7 +70,16 @@ object Net {
     }
 }
 
-object Config { const val fdBase = "https://api.football-data.org/v4" }
+object Config {
+    const val fdBase = "https://api.football-data.org/v4"
+    /**
+     * Set this to the deployed proxy Worker's base once it exists, e.g. "https://a7-sports-proxy.example.workers.dev/v4".
+     * While it is blank the app talks to the provider directly and needs its own key; when it is set the app sends no
+     * key at all, because the Worker holds it on the server.
+     */
+    const val workerBase = ""
+    val base: String get() = if (workerBase.isNotBlank()) workerBase else fdBase
+}
 
 /**
  * The football-data.org token in use. Nothing is shipped in the public build: CI builds with no key at all, so the APK
@@ -80,14 +89,18 @@ object Config { const val fdBase = "https://api.football-data.org/v4" }
  */
 object Fd {
     var key by mutableStateOf(BuildConfig.FD_KEY)
-    val hasKey: Boolean get() = key.isNotBlank()
+    /** True when the proxy Worker carries the key, so no key is needed on the phone. */
+    val viaWorker: Boolean get() = Config.workerBase.isNotBlank()
+    val hasKey: Boolean get() = viaWorker || key.isNotBlank()
     fun resolve(c: Context) { key = S.fdKey(c).trim().ifBlank { BuildConfig.FD_KEY } }
 }
 
 object Api {
     private fun fd(path: String, ttl: Long, key: String = path): String {
         if (!Fd.hasKey) throw IllegalStateException("no football-data key on this build or phone")
-        return Net.get(Config.fdBase + path, mapOf("X-Auth-Token" to Fd.key), ttl, "fd:$key") { it.trimStart().startsWith("{") }
+        // Through the Worker the app sends no credential of its own: the Worker adds the key server-side.
+        val headers = if (Fd.viaWorker) emptyMap() else mapOf("X-Auth-Token" to Fd.key)
+        return Net.get(Config.base + path, headers, ttl, "fd:$key") { it.trimStart().startsWith("{") }
     }
 
     /** Optional text field: JSON null or blank becomes null (optString would give the word "null"). */
