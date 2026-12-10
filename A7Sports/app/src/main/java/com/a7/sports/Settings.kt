@@ -68,6 +68,10 @@ object S {
     fun setAlerts(c: Context, v: Boolean) = p(c).edit().putBoolean("alerts", v).apply()
     fun setKey(c: Context, v: String) = p(c).edit().putString("tsdbkey", v.trim()).apply()
 
+    /** When the data on screen was last refreshed, shown in Home. */
+    fun lastRefresh(c: Context) = p(c).getLong("lastrefresh", 0L)
+    fun setLastRefresh(c: Context, v: Long) = p(c).edit().putLong("lastrefresh", v).apply()
+
     /** The tab the member was on last time, so the app opens where they left it. */
     fun lastTab(c: Context) = p(c).getInt("lasttab", 0)
     fun setLastTab(c: Context, v: Int) = p(c).edit().putInt("lasttab", v).apply()
