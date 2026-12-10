@@ -1,3 +1,12 @@
+## Cache trimming and a remembered tab
+
+- The cache folder is trimmed on launch: anything older than 7 days is deleted. Before this the folder only grew, so a phone that had used the app for months kept every stale response. The decision is a pure function (`isStale`) with a unit test, so the trim cannot delete a fresh entry by accident.
+- The app reopens on the tab the member was on last time. An unknown or out-of-range saved value falls back to Home (`startTab`, unit tested).
+
+## Broadcaster provider: tested, not wired
+
+An unofficial per-match broadcaster source was tested against real Egyptian Premier League fixtures before any code was written. TheSportsDB, the one free source the app already calls, returned the fixture (Smouha vs Zamalek, 14 December) with an empty `strVideo` field and no channel field at all. No free source tested returns a per-match channel, and the TV-listing sites forbid scraping in their terms. So nothing was wired: the curated rights map in `assets/broadcasters.json` stays the only broadcaster route, and it keeps saying "usually carried by" rather than claiming a per-match confirmation.
+
 # CHANGES
 
 Branch `enhancements/all-features`, started from `main` at commit `dec514b`.

@@ -42,6 +42,12 @@ object Net {
     fun peek(key: String): String? = try { f(key).takeIf { it.exists() }?.readText() } catch (e: Exception) { null }
     fun clear() { dir?.listFiles()?.forEach { it.delete() } }
 
+    /** Drops cache files older than [maxAgeMs] so the folder cannot grow without limit on a small phone. */
+    fun trim(maxAgeMs: Long = 7L * 24 * 60 * 60 * 1000) {
+        val now = System.currentTimeMillis()
+        try { dir?.listFiles()?.forEach { f -> if (isStale(f.lastModified(), now, maxAgeMs)) f.delete() } } catch (e: Exception) { }
+    }
+
     fun get(url: String, headers: Map<String, String> = emptyMap(), ttl: Long = 0, key: String = url, ok: (String) -> Boolean = { true }): String {
         val file = f(key)
         lastWasNetwork = false

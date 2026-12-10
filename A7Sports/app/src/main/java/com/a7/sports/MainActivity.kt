@@ -260,7 +260,7 @@ fun FirstRunDialog(matches: List<Match>, onDone: () -> Unit) {
 @Composable
 fun App(themeMode: String, setTheme: (String) -> Unit) {
     val ctx = LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(startTab(S.lastTab(ctx), 5)) }
     var sub by remember { mutableStateOf<String?>(null) }
     val locPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) locateRegion(ctx) { S.applyRegion(ctx, it) }
@@ -272,6 +272,8 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     var rateOpen by remember { mutableStateOf(!S.rated(ctx) && S.opens(ctx) >= 10) }
     var updTag by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
+        // trim the cache once per launch so a long-lived install cannot fill the phone
+        withContext(Dispatchers.IO) { try { Net.trim() } catch (e: Exception) { } }
         if (Build.VERSION.SDK_INT >= 33) { if (S.permExplained(ctx)) perm.launch(Manifest.permission.POST_NOTIFICATIONS) else showPerm = true }
         else askGps()
         if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locateRegion(ctx) { S.applyRegion(ctx, it) }
@@ -335,7 +337,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
                     Triple(Icons.Default.Leaderboard, R.string.tables, 2), Triple(Icons.Default.Newspaper, R.string.news, 3), Triple(Icons.Default.GridView, R.string.more, 4)
                 )
                 items.forEach { (ic, label, idx) ->
-                    NavigationBarItem(tab == idx, { tab = idx; sub = null }, { Icon(ic, null) }, label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
+                    NavigationBarItem(tab == idx, { tab = idx; S.setLastTab(ctx, idx); sub = null }, { Icon(ic, null) }, label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimary, selectedTextColor = MaterialTheme.colorScheme.primary,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),

@@ -70,4 +70,18 @@ class PureTest {
         val out = orderedComps(listOf("Saudi Pro League", "Premier League", "Egyptian Premier League", "Serie A"))
         assertEquals(listOf("Premier League", "Serie A", "Egyptian Premier League", "Saudi Pro League"), out)
     }
+
+    @Test fun cache_trim_only_drops_old_files() {
+        val now = 1_000_000_000_000L
+        val day = 24L * 60 * 60 * 1000
+        assertTrue(isStale(now - 10 * day, now, 7 * day))
+        assertFalse(isStale(now - 2 * day, now, 7 * day))
+        assertFalse(isStale(0L, now, 7 * day))
+    }
+
+    @Test fun start_tab_falls_back_home() {
+        assertEquals(2, startTab(2, 5))
+        assertEquals(0, startTab(9, 5))
+        assertEquals(0, startTab(-1, 5))
+    }
 }

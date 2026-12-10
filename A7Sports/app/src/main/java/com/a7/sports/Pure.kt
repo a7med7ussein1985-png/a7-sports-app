@@ -101,3 +101,10 @@ fun competitionRank(name: String): Int {
 /** Competitions in display order: global first, then local, each group in its own order. */
 fun orderedComps(names: Collection<String>): List<String> =
     names.distinct().sortedWith(compareBy({ competitionRank(it) }, { it }))
+
+/** True when a cached file is older than [maxAgeMs], so the cache can be trimmed without touching fresh entries. */
+fun isStale(lastModified: Long, now: Long, maxAgeMs: Long): Boolean =
+    lastModified > 0 && now - lastModified > maxAgeMs
+
+/** The tab to open on: the last one the member used, or Home when the saved value is not a tab we know. */
+fun startTab(saved: Int, tabCount: Int): Int = if (saved in 0 until tabCount) saved else 0
