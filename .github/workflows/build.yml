@@ -41,8 +41,10 @@ jobs:
           cp A7Sports/app/build/outputs/apk/debug/*.apk out/A7-SPORTS.apk
           git config user.name github-actions
           git config user.email actions@github.com
+          # Land on top of whatever the branch has now, then put this build's APK in place. A rebase over an
+          # older APK commit from a previous run conflicts on the binary; this cannot.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --soft FETCH_HEAD
           git add -f out/A7-SPORTS.apk
           git commit -m "Add built APK" || echo "no change to the APK"
-          # Rebase first: a push that lands while this build runs would otherwise make this step fail.
-          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push

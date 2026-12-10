@@ -1,3 +1,21 @@
+## Match events, scorers and today's fixtures (365scores, Arabic)
+
+- A second match source, read from 365scores' public JSON feed in Arabic. It is called only for the feed itself: no page is parsed, no login, no paywall, nothing embedded. Verified live against real fixtures before any code was written: Smouha vs Zamalek on 14 December, plus 15 named events on a finished Egyptian league match (goals, cards and substitutions with player names and minutes).
+- Cached 60 seconds while a match is in play and 10 minutes otherwise. When the feed fails, the screen says «الأحداث مش متاحة دلوقتي» instead of showing an empty list.
+- The score card names the last scorer and the minute. The match sheet lists the whole timeline, and a "مباشر الآن" section on Home shows what is being played. A fixtures screen under More lists today's matches grouped by competition, which also covers the Egyptian league football-data.org does not carry at all.
+- Three hand-kept maps, one JSON file each in `assets`: `match_teams.json` (their Arabic club name to our name), `event_types.json` (their type id to the Arabic label, so their "Substitution" reads تبديل), and `koraplus.json` (the Kora Plus numbers).
+- Kora Plus is linked, never embedded, and never read as data: their match pages serve stale scores, so they are a link only. Shapes verified live with redirects followed, and every link the app ships was checked to return 200: a competition is `koraplus.com/championships/matches/<n>/x` (215 Egyptian league, 216 Egyptian professionals, 221 UCL, 208 CAF Champions League, 209 Confederation, 239 Saudi), a club is `koraplus.com/team/<n>/x` for the eight clubs we have numbers for, and anything unmapped falls back to `koraplus.com/matches`. The trailing `x` is decoration: their server redirects to the canonical address.
+- Not built, on purpose: per-match Kora Plus deep links (their match pages would have to be read), lineups and statistics (the feed returns them empty), and anything that embeds their player.
+
+## Cache trimming and a remembered tab
+
+- The cache folder is trimmed on launch: anything older than 7 days is deleted. Before this the folder only grew, so a phone that had used the app for months kept every stale response. The decision is a pure function (`isStale`) with a unit test, so the trim cannot delete a fresh entry by accident.
+- The app reopens on the tab the member was on last time. An unknown or out-of-range saved value falls back to Home (`startTab`, unit tested).
+
+## Broadcaster provider: tested, not wired
+
+An unofficial per-match broadcaster source was tested against real Egyptian Premier League fixtures before any code was written. TheSportsDB, the one free source the app already calls, returned the fixture (Smouha vs Zamalek, 14 December) with an empty `strVideo` field and no channel field at all. No free source tested returns a per-match channel, and the TV-listing sites forbid scraping in their terms. So nothing was wired: the curated rights map in `assets/broadcasters.json` stays the only broadcaster route, and it keeps saying "usually carried by" rather than claiming a per-match confirmation.
+
 # CHANGES
 
 Branch `enhancements/all-features`, started from `main` at commit `dec514b`.

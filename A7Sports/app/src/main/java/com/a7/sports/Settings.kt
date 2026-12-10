@@ -68,6 +68,10 @@ object S {
     fun setAlerts(c: Context, v: Boolean) = p(c).edit().putBoolean("alerts", v).apply()
     fun setKey(c: Context, v: String) = p(c).edit().putString("tsdbkey", v.trim()).apply()
 
+    /** The tab the member was on last time, so the app opens where they left it. */
+    fun lastTab(c: Context) = p(c).getInt("lasttab", 0)
+    fun setLastTab(c: Context, v: Int) = p(c).edit().putInt("lasttab", v).apply()
+
     /** League ids the user hid from the Home screen (stored as text). */
     fun hiddenLeagues(c: Context): Set<String> = p(c).getStringSet("hidelg", emptySet())!!.toSet()
     fun setLeagueShown(c: Context, id: String, shown: Boolean) {

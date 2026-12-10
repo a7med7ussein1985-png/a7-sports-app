@@ -260,7 +260,7 @@ fun FirstRunDialog(matches: List<Match>, onDone: () -> Unit) {
 @Composable
 fun App(themeMode: String, setTheme: (String) -> Unit) {
     val ctx = LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(startTab(S.lastTab(ctx), 5)) }
     var sub by remember { mutableStateOf<String?>(null) }
     val locPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) locateRegion(ctx) { S.applyRegion(ctx, it) }
@@ -271,7 +271,10 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     var firstOpen by remember { mutableStateOf(!S.firstRunDone(ctx)) }
     var rateOpen by remember { mutableStateOf(!S.rated(ctx) && S.opens(ctx) >= 10) }
     var updTag by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { Maps365.load(ctx) }
     LaunchedEffect(Unit) {
+        // trim the cache once per launch so a long-lived install cannot fill the phone
+        withContext(Dispatchers.IO) { try { Net.trim() } catch (e: Exception) { } }
         if (Build.VERSION.SDK_INT >= 33) { if (S.permExplained(ctx)) perm.launch(Manifest.permission.POST_NOTIFICATIONS) else showPerm = true }
         else askGps()
         if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locateRegion(ctx) { S.applyRegion(ctx, it) }
@@ -285,6 +288,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
             Store.refresh()
             Favs.sync(ctx, Store.all())
             Tsdb.refresh(S.region(ctx))
+            S365.refresh()
             Favs.sync(ctx, Store.all())
             NextMatchWidget.refresh(ctx)
             delay(if (S.saver(ctx)) 300_000L else 60_000L)
@@ -316,7 +320,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
         dismissButton = { TextButton(onClick = { updTag = null }) { Text(stringResource(R.string.cancel)) } }
     )
     val bar = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); "saved" -> stringResource(R.string.saved_news); else -> null }
+    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); "saved" -> stringResource(R.string.saved_news); "fixtures" -> if (isArabic()) "\u0645\u0628\u0627\u0631\u064a\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629" else "Today's fixtures"; else -> null }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -335,7 +339,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
                     Triple(Icons.Default.Leaderboard, R.string.tables, 2), Triple(Icons.Default.Newspaper, R.string.news, 3), Triple(Icons.Default.GridView, R.string.more, 4)
                 )
                 items.forEach { (ic, label, idx) ->
-                    NavigationBarItem(tab == idx, { tab = idx; sub = null }, { Icon(ic, null) }, label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
+                    NavigationBarItem(tab == idx, { tab = idx; S.setLastTab(ctx, idx); sub = null }, { Icon(ic, null) }, label = { Text(stringResource(label), maxLines = 1, fontSize = 11.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimary, selectedTextColor = MaterialTheme.colorScheme.primary,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f), unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
@@ -346,7 +350,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     ) { pad ->
         Column(Modifier.padding(pad)) { LiveBar { tab = 1; sub = null }; Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             if (sub != null) when (sub) {
-                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); "saved" -> SavedScreen(); else -> AboutScreen()
+                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); "saved" -> SavedScreen(); "fixtures" -> Fixtures365Screen(); else -> AboutScreen()
             } else when (tab) {
                 0 -> HomeScreen { tab = it }; 1 -> MatchesScreen(); 2 -> TablesScreen(); 3 -> NewsScreen(); else -> MoreScreen { sub = it }
             }
