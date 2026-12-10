@@ -17,7 +17,7 @@ data class GEvent(val kind: Int, val label: String, val minute: String, val play
 /** A match as the events provider lists it. Names are the provider's own Arabic names. */
 data class GGame(
     val id: Long, val compId: Int, val comp: String, val home: String, val away: String,
-    val hs: Int?, val as: Int?, val status: String, val live: Boolean, val started: Boolean, val kickoff: Long
+    val hs: Int?, val asc: Int?, val status: String, val live: Boolean, val started: Boolean, val kickoff: Long
 )
 
 /**
@@ -53,11 +53,11 @@ object S365 {
             val a = o.optJSONObject("awayCompetitor") ?: continue
             val text = o.optString("statusText")
             val hs = if (h.isNull("score")) null else h.optDouble("score").toInt()
-            val as_ = if (a.isNull("score")) null else a.optDouble("score").toInt()
-            val started = hs != null && as_ != null
+            val asc = if (a.isNull("score")) null else a.optDouble("score").toInt()
+            val started = hs != null && asc != null
             out += GGame(
                 o.optLong("id"), o.optInt("competitionId"), o.optString("competitionDisplayName"),
-                h.optString("name"), a.optString("name"), hs, as_, text,
+                h.optString("name"), a.optString("name"), hs, asc, text,
                 live365(text, started), started, iso(o.optString("startTime"))
             )
         }

@@ -38,7 +38,7 @@ fun Live365Section() {
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(g.home, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                    Text("${g.hs ?: 0} - ${g.as ?: 0}", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("${g.hs ?: 0} - ${g.asc ?: 0}", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.primary)
                     Text(g.away, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
                 val goal = S365.goals[g.id]?.lastOrNull()
@@ -68,7 +68,7 @@ fun TimelineDialog(g: GGame, onClose: () -> Unit) {
         Card(shape = RoundedCornerShape(20.dp), colors = glassCard()) {
             Column(Modifier.padding(16.dp)) {
                 Text("${g.home} × ${g.away}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text("${g.hs ?: 0} - ${g.as ?: 0}   ${g.status}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${g.hs ?: 0} - ${g.asc ?: 0}   ${g.status}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 val list = events
                 when {
@@ -137,7 +137,7 @@ fun Fixtures365Screen() {
                             Text("${g.home} × ${g.away}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(g.status, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (g.started) Text("${g.hs ?: 0} - ${g.as ?: 0}", fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                        if (g.started) Text("${g.hs ?: 0} - ${g.asc ?: 0}", fontWeight = FontWeight.Bold, fontSize = 16.sp,
                             color = if (g.live) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                     }
                 }
