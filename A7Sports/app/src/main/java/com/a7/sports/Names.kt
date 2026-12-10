@@ -55,6 +55,11 @@ object Names {
         a("إنبي", "enppi"); a("فيوتشر", "future fc", "future", "modern future", "modern sport"); a("سموحة", "smouha"); a("الإسماعيلي", "ismaily", "ismaily sc"); a("المقاولون العرب", "al mokawloon", "arab contractors", "mokawloon al arab")
         a("غزل المحلة", "ghazl el mahalla", "ghazl al mahalla"); a("حرس الحدود", "haras el hodoud", "haras el hodood"); a("الإنتاج الحربي", "el entag el harby", "enta el harby"); a("بنك الأهلي", "bank el ahly")
         a("البنك الأهلي", "national bank of egypt", "national bank"); a("طلائع الجيش", "tala'ea el gaish", "talaea el gaish", "tala ea el gaish", "telephonat beni suef"); a("وادي دجلة", "wadi degla"); a("زد", "zed", "zed fc")
+        // Clubs that show up in the Arabic feed and were missing from this map.
+        a("بلدية المحلة", "baladeyet el mahalla", "baladiyet el mahalla"); a("أسوان", "aswan"); a("الترسانة", "el teranah", "teranah", "el tersana")
+        a("ميجا سبورت", "mega sport"); a("بروكسي", "proxy"); a("ديروط", "dairout", "dayrout"); a("تيم اف سي", "team fc", "team f.c")
+        a("مالية كفر الزيات", "maleyat kafr el zayat", "kafr el zayat"); a("عمراني سبور", "omrani sport"); a("بولو سبور", "polo sport")
+        a("أبو قير للأسمدة", "abu qir fertilizers", "abu qir"); a("منتخب السويس", "suez", "suez team"); a("المراغة", "el maragha")
         a("كهرباء الإسماعيلية", "kahrabaa ismailia"); a("فاركو", "pharco", "pharco fc"); a("المنصورة", "el mansoura", "mansoura"); a("بتروجت", "petrojet"); a("لافيينا", "la viena"); a("الداخلية", "el dakhleya", "ceramica")
         // Saudi
         a("الهلال", "al hilal", "al-hilal", "hilal", "al hilal saudi"); a("النصر", "al nassr", "al-nassr", "nassr"); a("الاتحاد", "al ittihad jeddah", "al-ittihad", "al ittihad saudi"); a("الأهلي السعودي", "al ahli", "al-ahli", "al ahli saudi", "al ahli jeddah")

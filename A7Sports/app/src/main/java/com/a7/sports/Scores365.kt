@@ -128,6 +128,40 @@ object S365 {
         } catch (e: Exception) { eventCache[gameId]?.second }
     }
 
+
+    /** The league table as the provider has it, in Arabic. Empty when the competition has no table yet. */
+    fun table(compId: Int): List<StandRow> {
+        val body = Net.get("$BASE/standings/?$Q&competitions=$compId&live=false&withSeasons=true", ttl = IDLE_TTL, key = "s365:standings:$compId") { it.trimStart().startsWith("{") }
+        val st = JSONObject(body).optJSONArray("standings")?.optJSONObject(0) ?: return emptyList()
+        val rows = st.optJSONArray("rows") ?: return emptyList()
+        val out = mutableListOf<StandRow>()
+        for (i in 0 until rows.length()) {
+            val r = rows.optJSONObject(i) ?: continue
+            val c = r.optJSONObject("competitor") ?: continue
+            out += StandRow(
+                i + 1, c.optString("name"), null,
+                r.optInt("gamePlayed"), r.optInt("gamesWon"), r.optInt("gamesEven"), r.optInt("gamesLost"),
+                r.optDouble("ratio", 0.0).toInt(), r.optDouble("points", 0.0).toInt()
+            )
+        }
+        return out
+    }
+
+    /** The competition's scorers table, in Arabic, as the provider ranks it. */
+    fun scorers(compId: Int): List<Scorer> {
+        val body = Net.get("$BASE/stats/?$Q&competitions=$compId", ttl = IDLE_TTL, key = "s365:stats:$compId") { it.trimStart().startsWith("{") }
+        val tables = JSONObject(body).optJSONObject("stats")?.optJSONObject("athletesStats")?.optJSONArray("tables") ?: return emptyList()
+        val rows = tables.optJSONObject(0)?.optJSONArray("rows") ?: return emptyList()
+        val out = mutableListOf<Scorer>()
+        for (i in 0 until rows.length()) {
+            val r = rows.optJSONObject(i) ?: continue
+            val name = r.optJSONObject("entity")?.optString("name") ?: continue
+            val goals = r.optJSONArray("stats")?.optJSONObject(0)?.optString("value")?.toIntOrNull() ?: 0
+            out += Scorer(name, "", goals, null, null)
+        }
+        return out
+    }
+
     fun liveGames(): List<GGame> = games.filter { it.live }
 
     /** The provider's game for one of our matches, matched on the club names in the hand-kept map. */

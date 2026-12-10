@@ -594,13 +594,16 @@ fun MatchesScreen() {
     team?.let { (id, name) -> TeamSheet(id, name) { team = null } }
 }
 
-private data class TableDef(val label: String, val labelAr: String, val fd: String?, val lg: LeagueDef?)
+private data class TableDef(val label: String, val labelAr: String, val fd: String?, val lg: LeagueDef?, val s365: Int? = null)
 
 @Composable
 fun TablesScreen() {
     val ar = isArabic()
     val ctx = LocalContext.current
     val defs = remember {
+        // The two Egyptian competitions come from the Arabic feed: football-data.org carries no Egyptian league at all.
+        listOf(TableDef("Egyptian Premier League", "الدوري المصري", null, null, 552),
+               TableDef("Egyptian Professionals League", "دوري المحترفين المصري", null, null, 6994)) +
         Tsdb.leagues.filter { it.country != "AF" }.map { TableDef(it.en, it.ar, null, it) } + listOf(
             TableDef("Premier League", "الدوري الإنجليزي", "PL", null), TableDef("La Liga", "الدوري الإسباني", "PD", null),
             TableDef("Serie A", "الدوري الإيطالي", "SA", null), TableDef("Bundesliga", "الدوري الألماني", "BL1", null),
@@ -617,7 +620,15 @@ fun TablesScreen() {
     val d = defs[sel]
     LaunchedEffect(sel, scorersMode, retryKey) {
         err = false
-        if (scorersMode && d.fd != null) {
+        if (d.s365 != null) {
+            if (scorersMode) {
+                scorers = withContext(Dispatchers.IO) { try { S365.scorers(d.s365) } catch (e: Exception) { null } }
+                if (scorers == null) { err = true; scorers = emptyList() }
+            } else {
+                rows = withContext(Dispatchers.IO) { try { S365.table(d.s365) } catch (e: Exception) { null } }
+                if (rows == null) { err = true; rows = emptyList() }
+            }
+        } else if (scorersMode && d.fd != null) {
             scorers = withContext(Dispatchers.IO) { Api.scorersCached(d.fd) }
             try { scorers = withContext(Dispatchers.IO) { Api.scorers(d.fd) } } catch (e: Exception) { if (scorers == null) { err = true; scorers = emptyList() } }
         } else {
@@ -629,15 +640,15 @@ fun TablesScreen() {
         LazyRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items((defs.indices).toList()) { i -> FilterChip(sel == i, { sel = i; rows = null; scorers = null; if (defs[i].fd == null) scorersMode = false }, { Text(if (ar) defs[i].labelAr else defs[i].label) }) }
         }
-        if (d.fd != null) Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (d.fd != null || d.s365 != null) Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!scorersMode, { scorersMode = false }, { Text(stringResource(R.string.table)) })
             FilterChip(scorersMode, { scorersMode = true }, { Text(stringResource(R.string.scorers)) })
         }
-        if (scorersMode && d.fd != null) {
+        if (scorersMode && (d.fd != null || d.s365 != null)) {
             val s = scorers
             when {
                 s == null -> LoadingState()
-                s.isEmpty() -> if (!Fd.hasKey) NeedsKeyState() else ErrorState(onRetry = { scorers = null; retryKey++ })
+                s.isEmpty() -> if (d.s365 == null && !Fd.hasKey) NeedsKeyState() else ErrorState(onRetry = { scorers = null; retryKey++ })
                 else -> LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
                     items(s.withIndex().toList()) { (i, x) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -654,7 +665,7 @@ fun TablesScreen() {
         val r = rows
         when {
             r == null -> LoadingState()
-            err || r.isEmpty() -> if (!Fd.hasKey) NeedsKeyState() else ErrorState(onRetry = { rows = null; retryKey++ })
+            err || r.isEmpty() -> if (d.s365 == null && !Fd.hasKey) NeedsKeyState() else ErrorState(onRetry = { rows = null; retryKey++ })
             else -> LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp)) {
                 item {
                     TextButton(onClick = {

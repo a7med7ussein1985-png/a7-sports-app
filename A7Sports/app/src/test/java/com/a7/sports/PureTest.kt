@@ -124,4 +124,12 @@ class PureTest {
         assertEquals("https://koraplus.com/matchdetails/200901077/x", p[normTeam("غزل المحلة") + "|" + normTeam("الأهلي")])
         assertTrue(koraPairs("<html>changed shape</html>").isEmpty())
     }
+
+    @Test fun arabic_names_cover_the_egyptian_clubs() {
+        assertEquals("غزل المحلة", Names.team("Ghazl El Mahalla", true))
+        assertEquals("الأهلي", Names.team("Al Ahly", true))
+        assertEquals("بلدية المحلة", Names.team("Baladeyet El Mahalla", true))
+        assertEquals("Real Madrid", Names.team("Real Madrid", false))
+        assertEquals("Some Unmapped Club", Names.team("Some Unmapped Club", true))
+    }
 }
