@@ -1,3 +1,9 @@
+## The app now goes through the proxy (item 50)
+
+- `Config.workerBase` points at the deployed Worker, so the app talks to `https://a7-sports-proxy.ahmedhusseincfc.workers.dev/v4` and sends no key of its own. The Worker holds the football-data key as a secret on Cloudflare.
+- Checked before switching: a standings call through the Worker returns 200 with the real table, a path outside the five allowed ones returns 404, and a non-GET method is refused.
+- The public build therefore carries no credential at all, which the CI guard checks on every build.
+
 ## A proxy Worker for the data key (item 50)
 
 - `worker/` holds a Cloudflare Worker that keeps the football-data.org key on the server: it answers only GET on the five read-only paths the app uses, caches for 60 seconds, logs nothing and never returns the key. The key is a Worker secret, never a file in this repo.

@@ -77,7 +77,7 @@ object Config {
      * While it is blank the app talks to the provider directly and needs its own key; when it is set the app sends no
      * key at all, because the Worker holds it on the server.
      */
-    const val workerBase = ""
+    const val workerBase = "https://a7-sports-proxy.ahmedhusseincfc.workers.dev/v4"
     val base: String get() = if (workerBase.isNotBlank()) workerBase else fdBase
 }
 
