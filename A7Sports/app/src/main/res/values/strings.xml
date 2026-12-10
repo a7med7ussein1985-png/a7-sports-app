@@ -226,4 +226,6 @@
     <string name="pred_right">Your pick was right</string>
     <string name="pred_wrong">Your pick was wrong</string>
     <string name="tour_privacy_text">No account, no ads and no analytics. Your teams and settings stay on this phone, and nothing about you is sent anywhere.</string>
+    <string name="fd_key_label">football-data.org key (optional)</string>
+    <string name="fd_key_note">The public download has no key in it, on purpose. Paste your own free key from football-data.org here to get live scores and tables; it is stored on this phone only. With no key the app shows what is already saved and nothing else.</string>
 </resources>

@@ -38,15 +38,22 @@ The owner delegated these. Each one is written down with its reason.
 
 1. **Debuggable in release builds: off.** Set explicitly with `isDebuggable = false` in the release build type so no later change can switch it on by accident. Reason: a debuggable release exposes the process to any app on the phone.
 2. **Android backup: off.** `android:allowBackup="false"` plus extraction rules that exclude cloud backup and device transfer. Reason: everything the app keeps is local and personal, and the spec asks for no personal data leaving the phone by default. What it means for favourites: they stay on this phone only, so a new phone starts empty unless the member uses Settings, Backup, Save and then Restore on the new phone.
-3. **CI keeps committing the APK.** Reason: the raw download link the owner already uses depends on it, and he asked for it to keep working. The cost is recorded under the open item below, because that APK carries the API key.
+3. **CI keeps committing the APK, and CI builds it keyless.** Reason: the raw download link the owner already uses depends on it, and he asked for it to keep working. The build that produces that file no longer receives any credential, so what the link serves carries no key. Details under decision 6.
 4. **Free data sources.** football-data.org free tier for fixtures, live scores, tables and scorers where it covers them; TheSportsDB free tier for Arab and African fixtures and tables. Neither free tier allows lineups, match event timelines, player statistics or transfer data at this scale, so those four are built as interfaces with a stub that says "no data yet" and never shows invented data. No paid source is used anywhere.
 5. **News feeds stay as they are.** Headline, source and link only. The terms of the newspaper feeds are written in LICENCES.md; trimming that list is a one-line change if the owner wants it.
+6. **No credential in anything published.** The CI build gets no football-data key at all: the `FOOTBALL_DATA_KEY` secret is no longer passed to Gradle in either workflow, so `BuildConfig.FD_KEY` is empty in every APK CI produces, including the one the public link serves. A key can still be used in two ways that stay off the public link: a local build passing `-PFOOTBALL_DATA_KEY=...`, or the member pasting their own free key in Settings, where it is stored on the phone only. With no key the app makes no football-data request and shows what is already cached instead of failing or inventing anything.
+
+The tradeoff: the public APK shows live scores, tables and scorers only after a key is entered on the phone. That is the price of not shipping a credential to anyone who downloads the file. The alternative considered and rejected was leaving the secret in the CI build and trusting a rotation; rotating and rebuilding the same way would have published the new key in the next public APK, which is the same problem again.
 
 ## Open item for the owner: the football-data.org API key
 
-Not rotated, not deleted, not touched. It is exposed in two places: the value is injected by CI into `BuildConfig.FD_KEY` and compiled into the APK, and that APK is committed at `out/A7-SPORTS.apk` in a public repository. Anyone who downloads the APK can read the key and spend the owner's quota.
+The key is not rotated, not deleted and not touched by me. It is already public: earlier builds compiled it into APKs that are committed in this repository, so it should be treated as exposed, and it stays in the git history of both `main` and this branch because rewriting history was ruled out.
 
-What he has to do: sign in at football-data.org, create a new key, and replace the repository secret `FOOTBALL_DATA_KEY` with it. The old key should be treated as public from that moment. No code change is needed for this.
+What he has to do, in this order:
+
+1. Revoke the old key at football-data.org if it is still active. Rotation alone is not enough, and a new key put into the CI secret would be published again the same way.
+2. Live data that used that key may stop working until a new route is in place. On this branch the route is the member's own key typed in Settings, stored on the phone only. A server-side route that holds a key out of the app is a separate decision for him.
+3. If he wants his own local build to have a key baked in, he can pass `-PFOOTBALL_DATA_KEY=...` on his machine; nothing in the repository or in CI does that.
 
 ## Changes in this branch, with the file each one touches
 

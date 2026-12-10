@@ -11,11 +11,12 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: 8.7 }
+      # No football-data key is passed here on purpose. This APK is committed to a public repository and
+      # downloadable by anyone, so it must never carry a live credential. The member can paste their own
+      # free key in the app's Settings, where it stays on the phone.
       - name: Build
         working-directory: A7Sports
         run: gradle :app:assembleDebug --no-daemon
-        env:
-          ORG_GRADLE_PROJECT_FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: A7-SPORTS-debug-apk

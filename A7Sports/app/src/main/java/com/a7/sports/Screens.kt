@@ -1077,6 +1077,9 @@ fun SettingsScreen(themeMode: String, setTheme: (String) -> Unit) {
             Section(stringResource(R.string.data)) {
                 OutlinedTextField(key, { key = it; S.setKey(ctx, it); Tsdb.key = it.trim().ifBlank { "123" } }, label = { Text(stringResource(R.string.key_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(R.string.key_note), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                var fdkey by remember { mutableStateOf(S.fdKey(ctx)) }
+                OutlinedTextField(fdkey, { fdkey = it; S.setFdKey(ctx, it); Fd.resolve(ctx) }, label = { Text(stringResource(R.string.fd_key_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.fd_key_note), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

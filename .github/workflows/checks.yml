@@ -18,16 +18,13 @@ jobs:
       - name: Unit tests
         working-directory: A7Sports
         run: gradle :app:testDebugUnitTest --no-daemon
+      # Keyless on purpose: these APKs are uploaded as build artifacts and must not carry a live credential.
       - name: Debug build
         working-directory: A7Sports
         run: gradle :app:assembleDebug --no-daemon
-        env:
-          ORG_GRADLE_PROJECT_FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
       - name: Release build (unsigned)
         working-directory: A7Sports
         run: gradle :app:assembleRelease --no-daemon
-        env:
-          ORG_GRADLE_PROJECT_FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
       - name: Checksums and test report
         working-directory: A7Sports
         run: |

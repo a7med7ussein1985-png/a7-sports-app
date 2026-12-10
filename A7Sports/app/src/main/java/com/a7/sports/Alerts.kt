@@ -35,6 +35,7 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
         val c = S.wrap(applicationContext)
         if (!S.alerts(c)) return Result.success()
         Net.init(c)
+        Fd.resolve(c)
         val ms = try { Api.matchesFresh() } catch (e: Exception) { return Result.success() }
         val favs = Favs.get(c)
         val ar = c.resources.configuration.locales[0].language == "ar"

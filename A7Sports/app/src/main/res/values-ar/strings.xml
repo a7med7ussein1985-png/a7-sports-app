@@ -226,4 +226,6 @@
     <string name="pred_right">توقعك طلع صح</string>
     <string name="pred_wrong">توقعك طلع غلط</string>
     <string name="tour_privacy_text">من غير حساب ولا إعلانات ولا تحليلات. فرقك وإعداداتك بتتخزن على الموبايل بس، ومفيش أي بيانات عنك بتتبعت لأي مكان.</string>
+    <string name="fd_key_label">مفتاح football-data.org (اختياري)</string>
+    <string name="fd_key_note">النسخة اللي بتتحمل مش فيها مفتاح، وده مقصود. حط مفتاحك المجاني من football-data.org هنا عشان تشوف النتايج والجداول لايف، وهو بيتخزن على الموبايل بس. من غير مفتاح التطبيق بيعرض اللي محفوظ عنده وبس.</string>
 </resources>

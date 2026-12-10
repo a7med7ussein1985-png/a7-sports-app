@@ -66,9 +66,23 @@ object Net {
 
 object Config { const val fdBase = "https://api.football-data.org/v4" }
 
+/**
+ * The football-data.org token in use. Nothing is shipped in the public build: CI builds with no key at all, so the APK
+ * on the download link carries no credential. A key can come from two places, in this order: the member's own token
+ * typed in Settings, stored on the phone only, or a local build that passes -PFOOTBALL_DATA_KEY. With neither, the app
+ * makes no football-data call and shows what it already has, rather than failing or inventing anything.
+ */
+object Fd {
+    @Volatile var key: String = BuildConfig.FD_KEY
+    val hasKey: Boolean get() = key.isNotBlank()
+    fun resolve(c: Context) { key = S.fdKey(c).trim().ifBlank { BuildConfig.FD_KEY } }
+}
+
 object Api {
-    private fun fd(path: String, ttl: Long, key: String = path): String =
-        Net.get(Config.fdBase + path, mapOf("X-Auth-Token" to BuildConfig.FD_KEY), ttl, "fd:$key") { it.trimStart().startsWith("{") }
+    private fun fd(path: String, ttl: Long, key: String = path): String {
+        if (!Fd.hasKey) throw IllegalStateException("no football-data key on this build or phone")
+        return Net.get(Config.fdBase + path, mapOf("X-Auth-Token" to Fd.key), ttl, "fd:$key") { it.trimStart().startsWith("{") }
+    }
 
     /** Optional text field: JSON null or blank becomes null (optString would give the word "null"). */
     private fun nullableStr(o: JSONObject, k: String): String? = if (o.isNull(k)) null else o.optString(k).ifBlank { null }
