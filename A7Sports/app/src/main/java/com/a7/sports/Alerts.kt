@@ -37,6 +37,8 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
         Net.init(c)
         Fd.resolve(c)
         val ms = try { Api.matchesFresh() } catch (e: Exception) { return Result.success() }
+        // The Arabic event feed names the scorer, so a goal alert can say who scored and when.
+        try { S365.refresh(force = true) } catch (e: Exception) { }
         val favs = Favs.get(c)
         val ar = c.resources.configuration.locales[0].language == "ar"
         val pr = Reminders.prefs(c)
@@ -57,7 +59,14 @@ class AlertWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
                 ps.getOrNull(1) != "${m.homeScore}" || ps.getOrNull(2) != "${m.awayScore}" -> c.getString(R.string.alert_goal)
                 else -> null
             } ?: continue
-            Reminders.alert(c, (m.id % 1_000_000).toInt() + 5, title + "  " + h + " " + (m.homeScore ?: 0) + " - " + (m.awayScore ?: 0) + " " + a, compLabel(m, ar))
+            val scorer = if (title == c.getString(R.string.alert_goal)) S365.lastGoal(m)?.let { g ->
+                (g.minute + " " + g.player).trim().ifBlank { null }
+            } else null
+            Reminders.alert(
+                c, (m.id % 1_000_000).toInt() + 5,
+                title + "  " + h + " " + (m.homeScore ?: 0) + " - " + (m.awayScore ?: 0) + " " + a + (scorer?.let { " - $it" } ?: ""),
+                compLabel(m, ar)
+            )
         }
         try { newsAlerts(c, favs) } catch (e: Exception) { }
         NextMatchWidget.refresh(c)

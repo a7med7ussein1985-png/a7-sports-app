@@ -1,8 +1,9 @@
-## The app now goes through the proxy (item 50)
+## Coverage of the free tier, and three more list items
 
-- `Config.workerBase` points at the deployed Worker, so the app talks to `https://a7-sports-proxy.ahmedhusseincfc.workers.dev/v4` and sends no key of its own. The Worker holds the football-data key as a secret on Cloudflare.
-- Checked before switching: a standings call through the Worker returns 200 with the real table, a path outside the five allowed ones returns 404, and a non-GET method is refused.
-- The public build therefore carries no credential at all, which the CI guard checks on every build.
+- The football-data free tier is a fixed set of twelve competitions. The app only ever asks it for eight of them (PL, PD, SA, BL1, FL1, CL, DED, PPL), so nothing it shows hits a paid tier. Two more of the twelve that it did not list, the Brazilian league and the English Championship, are now in the tables screen too.
+- Everything else keeps its own source on the same screens: the Egyptian league (tables and fixtures) and the Egyptian professionals league come from the Arabic feed, and the Saudi, UAE, Qatari, Moroccan, Tunisian and Algerian leagues from TheSportsDB, which the rights map also uses. The Europa League and the Conference League have no free source at all, so they are not listed rather than shown empty.
+- Item 40: a match card carries one spoken sentence (teams, score or kick-off, competition, live or finished) instead of six separate pieces.
+- Item 47: a goal alert names the scorer and the minute when the Arabic event feed has them.
 
 ## A proxy Worker for the data key (item 50)
 

@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -145,7 +147,21 @@ fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick:
     val bump = remember { Animatable(1f) }
     val seen = remember { BooleanArray(1) }
     LaunchedEffect(m.homeScore, m.awayScore) { if (seen[0] && !motion) { bump.snapTo(1.35f); bump.animateTo(1f) } else seen[0] = true }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
+    // One sentence for a screen reader instead of six separate pieces read one after another.
+    val arCard = isArabic()
+    // stringResource is composable, so the label is read before the sentence is built.
+    val spokenStatus = when {
+        isLive(m) -> stringResource(R.string.status_live)
+        m.status == "FINISHED" -> stringResource(R.string.status_ft)
+        else -> null
+    }
+    val spoken = buildString {
+        append(Names.team(m.home, arCard)); append(" ")
+        append(if (m.homeScore != null && m.awayScore != null) "${m.homeScore} - ${m.awayScore}" else S.df(ctx, "HH:mm").format(m.kickoff))
+        append(" "); append(Names.team(m.away, arCard)); append("، "); append(compLabel(m, arCard))
+        spokenStatus?.let { append("، ").append(it) }
+    }
+    Card(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = spoken }.clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -610,6 +626,7 @@ fun TablesScreen() {
             TableDef("Premier League", "الدوري الإنجليزي", "PL", null), TableDef("La Liga", "الدوري الإسباني", "PD", null),
             TableDef("Serie A", "الدوري الإيطالي", "SA", null), TableDef("Bundesliga", "الدوري الألماني", "BL1", null),
             TableDef("Ligue 1", "الدوري الفرنسي", "FL1", null), TableDef("Champions League", "دوري أبطال أوروبا", "CL", null),
+            TableDef("Brasileirao", "الدوري البرازيلي", "BSA", null), TableDef("Championship", "التشامبيونشيب الإنجليزي", "ELC", null),
             TableDef("Eredivisie", "الدوري الهولندي", "DED", null), TableDef("Primeira Liga", "الدوري البرتغالي", "PPL", null)
         )
     }
