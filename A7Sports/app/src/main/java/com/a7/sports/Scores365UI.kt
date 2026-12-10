@@ -81,8 +81,9 @@ fun TimelineDialog(g: GGame, onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { openLink(ctx, Maps365.koraFor("", g.comp)) }) {
-                        Text(t("افتح على كورة بلس", "Open on Kora Plus"), fontSize = 13.sp)
+                    val deep = KoraIndex.linkFor(g.home, g.away)
+                    TextButton(onClick = { openLink(ctx, deep ?: Maps365.koraFor("", g.comp)) }) {
+                        Text(if (deep != null) t("الماتش على كورة بلس", "This match on Kora Plus") else t("افتح على كورة بلس", "Open on Kora Plus"), fontSize = 13.sp)
                     }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = onClose) { Text(t("تمام", "Close")) }
@@ -112,6 +113,7 @@ fun Fixtures365Screen() {
     var open by remember { mutableStateOf<GGame?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { if (S365.games.isEmpty()) S365.refresh() }
+    LaunchedEffect(Unit) { KoraIndex.refresh() }
     val games = S365.games
     val byComp = games.groupBy { it.comp }
     if (games.isEmpty()) {

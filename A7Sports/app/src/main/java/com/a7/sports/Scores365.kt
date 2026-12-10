@@ -190,3 +190,30 @@ object Maps365 {
         return koraUrl(koraTeamShape, koraFallback, id)
     }
 }
+
+/**
+ * The addresses of individual matches on Kora Plus, read from their matches listing at most once every 10 minutes.
+ * Their match pages are never read: only the listing, and only for the link. When the page changes shape the map comes
+ * back empty and callers fall back to the competition link.
+ */
+object KoraIndex {
+    private const val LISTING = "https://koraplus.com/matches"
+    private const val TTL = 10 * 60_000L
+    var pairs by mutableStateOf<Map<String, String>>(emptyMap())
+    private var last = 0L
+
+    suspend fun refresh(force: Boolean = false) {
+        if (!force && System.currentTimeMillis() - last < TTL && pairs.isNotEmpty()) return
+        withContext(Dispatchers.IO) {
+            try {
+                val html = Net.get(LISTING, ttl = TTL, key = "kora:matches") { it.contains("team-name") || it.contains("matchdetails") }
+                val p = koraPairs(html)
+                if (p.isNotEmpty()) { pairs = p; last = System.currentTimeMillis() }
+            } catch (e: Exception) { }
+        }
+    }
+
+    /** The match page for a pair of Arabic club names, either way round, or null when it is not in the listing. */
+    fun linkFor(home: String, away: String): String? =
+        pairs[normTeam(home) + "|" + normTeam(away)] ?: pairs[normTeam(away) + "|" + normTeam(home)]
+}

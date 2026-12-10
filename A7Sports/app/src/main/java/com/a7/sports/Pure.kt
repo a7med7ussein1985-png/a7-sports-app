@@ -129,3 +129,22 @@ fun koraUrl(shape: String, fallback: String, id: Int?): String =
 /** Club names compare with case, spacing and common club words ignored. */
 fun normTeam(s: String): String = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
     .removePrefix("fc").removeSuffix("fc").removeSuffix("sc").removeSuffix("club")
+
+/**
+ * Team pairs from the Kora Plus matches listing, with the address of each match page.
+ * Deliberately forgiving: it looks only for the two team names and the match link inside each match block,
+ * and a page that has changed shape yields no entries instead of an error.
+ */
+fun koraPairs(html: String): Map<String, String> {
+    val out = HashMap<String, String>()
+    val block = Regex("<article[^>]*class=\"match\"[^>]*>(.*?)</article>", RegexOption.DOT_MATCHES_ALL)
+    val names = Regex("<div class=\"team-name\">([^<]+)</div>")
+    val href = Regex("href=\"(/matchdetails/[0-9]+[^\"]*)\"")
+    block.findAll(html).forEach { m ->
+        val body = m.groupValues[1]
+        val t = names.findAll(body).map { it.groupValues[1].trim() }.toList()
+        val h = href.find(body)?.groupValues?.get(1) ?: return@forEach
+        if (t.size >= 2 && t[0].isNotBlank() && t[1].isNotBlank()) out[normTeam(t[0]) + "|" + normTeam(t[1])] = "https://koraplus.com" + h
+    }
+    return out
+}

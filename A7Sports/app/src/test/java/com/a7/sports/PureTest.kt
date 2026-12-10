@@ -114,4 +114,14 @@ class PureTest {
         assertEquals(normTeam("Pyramids FC"), normTeam("Pyramids"))
         assertTrue(normTeam("Zamalek SC") != normTeam("Al Ahly"))
     }
+
+    @Test fun kora_listing_reader_is_forgiving() {
+        val html = "<article class=\"match\" data-is-live=\"0\"><div class=\"team\"><div class=\"team-name\">غزل المحلة</div></div>" +
+            "<a class=\"center-block\" href=\"/matchdetails/200901077/x\"><span class=\"score\">1</span></a>" +
+            "<div class=\"team\"><div class=\"team-name\">الأهلي</div></div></article>"
+        val p = koraPairs(html)
+        assertEquals(1, p.size)
+        assertEquals("https://koraplus.com/matchdetails/200901077/x", p[normTeam("غزل المحلة") + "|" + normTeam("الأهلي")])
+        assertTrue(koraPairs("<html>changed shape</html>").isEmpty())
+    }
 }
