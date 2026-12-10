@@ -334,5 +334,5 @@ suspend fun loadNews(feeds: List<Feed>): List<NewsItem> = coroutineScope {
     val out = mutableListOf<NewsItem>()
     var i = 0
     while (out.size < 80 && lists.any { i < it.size }) { lists.forEach { if (i < it.size) out += it[i] }; i++ }
-    out
+    dedupeNews(out)
 }
