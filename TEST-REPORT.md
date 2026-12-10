@@ -24,14 +24,34 @@ One of those, `PureTest.newsCategoryFindsTopics`, was already failing before thi
 
 | Build | Result | Size | SHA-256 |
 |---|---|---|---|
-| Debug APK | success | 17,827,935 bytes | `280a14ae7fafa011fb94b4960042e7bd6311e19dc243655aa94019fcb91e135a` |
-| Release APK (unsigned) | success | reported in run #3 summary | see the "SHA-256" section of run #3 |
+| Debug APK, build #26 (keyless, the one on the download link) | success | 17,830,951 bytes | `7084b6be2583d2d7f370cb4fcc49ac5e5222be95ba4cc58e69daff422130a054` |
+| Release APK (unsigned), run #3 | success | reported in run #3 summary | see the "SHA-256" section of run #3 |
 
 The release build also runs Gradle's release lint pass, which reported nothing fatal. The release APK is unsigned on purpose: no signing key is kept in the repository, so it cannot be installed until it is signed.
 
 An installable debug build of this branch is committed by CI at
 https://github.com/a7med7ussein1985-png/a7-sports-app/raw/enhancements/all-features/out/A7-SPORTS.apk
-The size and SHA-256 above belong to commit `4bd9eb5`; every push rebuilds this file, so its hash changes with each build. It is debug-signed, so the phone has to remove the current app before installing it, and favourites have to be saved from Settings, Backup, Save first and restored afterwards.
+Every push rebuilds this file, so its hash changes with each build. It is debug-signed, so the phone has to remove the current app before installing it, and favourites have to be saved from Settings, Backup, Save first and restored afterwards. It carries no data key: live scores, tables and scorers start working once a free football-data.org key is pasted in Settings, Data source.
+
+## Credential check on the published APK
+
+What was checked: whether the APK on the public link contained a live football-data.org key, and whether the rebuilt one still does.
+
+How it was checked without exposing anything: both APKs were unzipped, and the string tables of all `classes*.dex` files were scanned for 32-character hexadecimal tokens, which is the shape of a football-data key. Only counts and shape were printed; no matched value was ever printed, logged or copied anywhere.
+
+Result:
+
+| | 32-hex tokens |
+|---|---|
+| Build #24, the keyed APK the link served before this change | 4 |
+| Build #26, the keyless APK the link serves now | 3 |
+| Tokens present in the old APK and absent from the new one | 1 (32 characters, all hex, not a run of zeros) |
+| Tokens present in the new APK only | 0 |
+
+So yes: the earlier published APK did contain the key, and exactly one 32-hex token disappeared between the two builds, which is the key. The current APK on the link has none.
+
+The tradeoff, recorded in CHANGES.md as well: the public build shows the honest "no data yet" state for football-data screens until a key is entered on the phone. That is the cost of never publishing a credential. The older APKs that already carry the key stay in git history on both `main` and this branch, because rewriting history was ruled out, so revoking the key at the provider is the only real fix for it.
+
 
 ## Not run, and why
 
