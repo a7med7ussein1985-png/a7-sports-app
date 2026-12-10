@@ -236,9 +236,4 @@
     <string name="broadcast_free">مجاني</string>
     <string name="broadcast_rights_note">عادًة القنوات دي هي اللي بتنقل البطولة في البلد دي. دي خريطة حقوق بث، مش جدول للماتش ده.</string>
     <string name="broadcast_map_checked">آخر مراجعة لخريطة الحقوق</string>
-    <string name="zone_title">أبطال</string>
-    <string name="zone_down">هبوط</string>
-    <string name="last_update">آخر تحديث</string>
-    <string name="not_updated_yet">لسه ما اتحدثش</string>
-    <string name="refresh">تحديث</string>
 </resources>
