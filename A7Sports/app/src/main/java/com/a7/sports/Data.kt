@@ -207,9 +207,14 @@ object Api {
 object Store {
     var fd by mutableStateOf<List<Match>?>(null)
     var fdError by mutableStateOf(false)
+    /** When the list was last replaced by a fresh answer. Zero means it has not happened yet in this run. */
+    var lastAt by mutableStateOf(0L)
     fun loadCached() { if (fd == null) fd = Api.matchesCached() }
     suspend fun refresh() {
-        try { fd = withContext(Dispatchers.IO) { Api.matchesFresh() }; fdError = false } catch (e: Exception) { if (fd == null) fdError = true }
+        try {
+            fd = withContext(Dispatchers.IO) { Api.matchesFresh() }; fdError = false
+            lastAt = System.currentTimeMillis()
+        } catch (e: Exception) { if (fd == null) fdError = true }
     }
     fun all(): List<Match> = ((fd ?: emptyList()) + Tsdb.matches).distinctBy { it.id }.sortedBy { it.kickoff }
 }

@@ -1,3 +1,9 @@
+## A fresh stamp on the home list, and a day with nothing on (items 35 and 29)
+
+- Item 35: the home screen says when the list was last refreshed ("Updated 21:04"), so nobody has to guess whether what they are reading is current. The stamp only appears after a real network answer, never for the cached copy.
+- Item 29: a day with no matches used to be a blank stretch. It now says so in one line, explains that the next day's matches arrive as soon as the feeds have them, and offers a button that goes to the matches screen.
+- Items 4 and 19 were already true: the news card shows the headline, the date and the three buttons, and no source name or filler text. Nothing to change, so nothing was invented to tick the box.
+
 ## The home card tested on the JVM (item 46)
 
 - Robolectric (free, Apache 2.0) now runs the real match card on the JVM with the app's own strings and colours: no device, no emulator, no network.

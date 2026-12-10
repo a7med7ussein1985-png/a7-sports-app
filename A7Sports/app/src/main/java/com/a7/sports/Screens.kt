@@ -430,6 +430,21 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     val scope = rememberCoroutineScope()
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (loading) item { Box(Modifier.fillMaxWidth().height(220.dp)) { LoadingState() } }
+        // How fresh the list is, so nobody has to guess whether it updated.
+        if (Store.lastAt > 0) item {
+            Text(stringResource(R.string.last_update) + " " + S.df(ctx, "HH:mm").format(Date(Store.lastAt)),
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp))
+        }
+        // A day with nothing on says so and offers the way on, instead of a blank stretch.
+        if (!loading && !Store.fdError && all.isEmpty()) item {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.home_empty), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.home_empty_body), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = { goTab(1) }) { Text(stringResource(R.string.home_empty_action)) }
+                }
+            }
+        }
         item { TriviaCard() }
         item { Live365Section() }
         if (!loading && all.isEmpty()) item {
