@@ -17,6 +17,20 @@ jobs:
       - name: Build
         working-directory: A7Sports
         run: gradle :app:assembleDebug --no-daemon
+      # The APK this workflow commits is public. It must never carry a data key.
+      - name: No credential in the published APK
+        working-directory: A7Sports
+        run: |
+          fail=0
+          for f in $(find app/build/generated -name BuildConfig.java); do
+            echo "checking $f"
+            if grep -qE 'FD_KEY = "[^"]+"' "$f"; then
+              echo "::error::FD_KEY has a value in $f, refusing to publish a credential"
+              fail=1
+            fi
+          done
+          if [ "$fail" -ne 0 ]; then exit 1; fi
+          echo "no data key compiled into this build"
       - uses: actions/upload-artifact@v4
         with:
           name: A7-SPORTS-debug-apk
