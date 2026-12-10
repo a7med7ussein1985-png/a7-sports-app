@@ -108,3 +108,24 @@ fun isStale(lastModified: Long, now: Long, maxAgeMs: Long): Boolean =
 
 /** The tab to open on: the last one the member used, or Home when the saved value is not a tab we know. */
 fun startTab(saved: Int, tabCount: Int): Int = if (saved in 0 until tabCount) saved else 0
+
+/** Live means the provider says the match is being played: it has a score and no closing word yet. */
+fun live365(statusText: String, hasScore: Boolean): Boolean {
+    if (!hasScore) return false
+    val t = statusText.trim()
+    if (t.isEmpty()) return false
+    if (t.contains("انتهت") || t.contains("تأجل") || t.contains("لم تبدأ") || t.contains("ملغ")) return false
+    return t.contains("شوط") || t.contains("الشوط") || t.contains("دقيقة") || t.contains("جارية") || t.contains("ركلات")
+}
+
+/** The Arabic label for an event: the hand-kept dictionary first, the provider's own wording second. */
+fun eventLabel(dict: Map<String, String>, typeId: Int, providerName: String): String =
+    dict[typeId.toString()] ?: if (providerName.isBlank()) "حدث" else providerName
+
+/** A plain link to the provider's site. No mapping means the general matches page, never a guessed address. */
+fun koraUrl(shape: String, fallback: String, id: Int?): String =
+    if (id == null || id <= 0) fallback else shape.replace("{id}", id.toString())
+
+/** Club names compare with case, spacing and common club words ignored. */
+fun normTeam(s: String): String = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+    .removePrefix("fc").removeSuffix("fc").removeSuffix("sc").removeSuffix("club")

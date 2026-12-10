@@ -172,6 +172,12 @@ fun MatchCard(m: Match, favs: Set<Int>, onToggle: (Match, Int) -> Unit, onClick:
                 Text(stringResource(R.string.status_postponed), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
             } else Text(time, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
         }
+        // Who scored last, named in the same Arabic feed the timeline uses. Absent when the match is not mapped.
+        val lastGoal = S365.lastGoal(m)
+        if (lastGoal != null && lastGoal.player.isNotBlank()) Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
+            Text("\u26BD " + lastGoal.minute + "  " + lastGoal.player, fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -232,6 +238,19 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
                 )
                 if (!bi.verified && bi.verifiedAt != null) Text(stringResource(R.string.broadcast_map_checked) + " " + bi.verifiedAt, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 bi.note?.let { Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            // The Arabic feed, when it has this match: scorer, cards and substitutions in order.
+            val g365 = remember(m.id) { S365.gameFor(m) }
+            if (g365 != null) {
+                val ev365 = remember(g365.id) { mutableStateOf<List<GEvent>?>(null) }
+                LaunchedEffect(g365.id) { ev365.value = try { S365.events(g365.id) } catch (e: Exception) { null } }
+                val flow = ev365.value
+                if (flow.isNullOrEmpty()) Text(if (ar) "\u0627\u0644\u0623\u062d\u062f\u0627\u062b \u0645\u0634 \u0645\u062a\u0627\u062d\u0629 \u062f\u0644\u0648\u0642\u062a\u064a" else "Match events are not available right now", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else flow.forEach { e -> EventRow(e) }
+            }
+            TextButton(onClick = { openLink(ctx, Maps365.koraFor(m.compCode, m.compName)) }) {
+                Icon(Icons.Default.OpenInNew, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                Text(if (ar) "\u0643\u0648\u0631\u0629 \u0628\u0644\u0633" else "Kora Plus", fontSize = 13.sp)
             }
             if (!venue.isNullOrBlank()) TextButton(onClick = {
                 try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(venue)))) } catch (e: Exception) { }
@@ -386,6 +405,7 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (loading) item { Box(Modifier.fillMaxWidth().height(220.dp)) { LoadingState() } }
         item { TriviaCard() }
+        item { Live365Section() }
         if (!loading && all.isEmpty()) item {
             Box(Modifier.fillMaxWidth().height(260.dp)) {
                 when {
@@ -741,6 +761,15 @@ fun MoreScreen(open: (String) -> Unit) {
         Triple(Icons.Default.Settings, R.string.settings, "settings"), Triple(Icons.Default.Info, R.string.about, "about")
     )
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Card(Modifier.fillMaxWidth().clickable { open("fixtures") }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Schedule, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(14.dp))
+                    Text(if (isArabic()) "\u0645\u0628\u0627\u0631\u064a\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629" else "Today's fixtures", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Icon(Icons.Default.ChevronRight, null)
+                }
+            }
+        }
         items(items) { (ic, label, key) ->
             Card(Modifier.fillMaxWidth().clickable { open(key) }, shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

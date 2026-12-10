@@ -1,0 +1,22 @@
+{
+ "_note": "Kora Plus numbers. Links are plain: they open their site in the browser, never inside the app.",
+ "shape": "https://koraplus.com/matches?competitionId={id}",
+ "fallback": "https://koraplus.com/matches",
+ "competitions": {
+  "T4829": 215,
+  "T4668": 239,
+  "CL": 221,
+  "CAF_CL": 208,
+  "CAF_CC": 209,
+  "PPL": 216
+ },
+ "names": {
+  "الدوري المصري": 215,
+  "الدوري المصري الممتاز": 215,
+  "دوري المحترفين المصري - ممتاز أ": 216,
+  "دوري أبطال أوروبا": 221,
+  "دوري أبطال أفريقيا": 208,
+  "كأس الكونفدرالية": 209,
+  "الدوري السعودي": 239
+ }
+}

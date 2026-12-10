@@ -1,3 +1,12 @@
+## Match events, scorers and today's fixtures (365scores, Arabic)
+
+- A second match source, read from 365scores' public JSON feed in Arabic. It is called only for the feed itself: no page is parsed, no login, no paywall, nothing embedded. Verified live against real fixtures before any code was written: Smouha vs Zamalek on 14 December, plus 15 named events on a finished Egyptian league match (goals, cards and substitutions with player names and minutes).
+- Cached 60 seconds while a match is in play and 10 minutes otherwise. When the feed fails, the screen says «الأحداث مش متاحة دلوقتي» instead of showing an empty list.
+- The score card names the last scorer and the minute. The match sheet lists the whole timeline, and a "مباشر الآن" section on Home shows what is being played. A fixtures screen under More lists today's matches grouped by competition, which also covers the Egyptian league football-data.org does not carry at all.
+- Three hand-kept maps, one JSON file each in `assets`: `match_teams.json` (their Arabic club name to our name), `event_types.json` (their type id to the Arabic label, so their "Substitution" reads تبديل), and `koraplus.json` (the Kora Plus numbers).
+- Kora Plus is linked, never embedded: a plain browser link. The competition numbers are recorded, but their URL shape could not be verified (every `/competition/<n>` style address returns their 404 page), so a competition link uses `koraplus.com/matches?competitionId=<n>`, which loads their matches page, and a match with no mapping falls back to `koraplus.com/matches`. Per-team links are not built: we have no team numbers.
+- Not built, on purpose: per-match Kora Plus deep links (their match pages would have to be read), lineups and statistics (the feed returns them empty), and anything that embeds their player.
+
 ## Cache trimming and a remembered tab
 
 - The cache folder is trimmed on launch: anything older than 7 days is deleted. Before this the folder only grew, so a phone that had used the app for months kept every stale response. The decision is a pure function (`isStale`) with a unit test, so the trim cannot delete a fresh entry by accident.

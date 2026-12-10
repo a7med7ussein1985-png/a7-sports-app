@@ -84,4 +84,34 @@ class PureTest {
         assertEquals(0, startTab(9, 5))
         assertEquals(0, startTab(-1, 5))
     }
+
+    @Test fun live_only_while_the_match_is_being_played() {
+        assertTrue(live365("الشوط الثاني", true))
+        assertTrue(live365("الشوط الأول", true))
+        assertFalse(live365("انتهت", true))
+        assertFalse(live365("تأجلت", true))
+        assertFalse(live365("الشوط الثاني", false))
+        assertFalse(live365("", true))
+    }
+
+    @Test fun substitution_is_arabic_not_the_provider_english() {
+        val dict = mapOf("1000" to "تبديل", "1" to "هدف")
+        assertEquals("تبديل", eventLabel(dict, 1000, "Substitution"))
+        assertEquals("هدف", eventLabel(dict, 1, "هدف"))
+        assertEquals("بطاقة حمراء", eventLabel(dict, 3, "بطاقة حمراء"))
+    }
+
+    @Test fun kora_link_falls_back_when_there_is_no_number() {
+        val shape = "https://koraplus.com/matches?competitionId={id}"
+        val fallback = "https://koraplus.com/matches"
+        assertEquals("https://koraplus.com/matches?competitionId=215", koraUrl(shape, fallback, 215))
+        assertEquals(fallback, koraUrl(shape, fallback, null))
+        assertEquals(fallback, koraUrl(shape, fallback, 0))
+    }
+
+    @Test fun club_names_match_across_the_two_sources() {
+        assertEquals(normTeam("Al Ahly"), normTeam("al ahly"))
+        assertEquals(normTeam("Pyramids FC"), normTeam("Pyramids"))
+        assertTrue(normTeam("Zamalek SC") != normTeam("Al Ahly"))
+    }
 }

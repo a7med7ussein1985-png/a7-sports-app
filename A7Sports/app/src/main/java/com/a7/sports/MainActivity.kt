@@ -271,6 +271,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     var firstOpen by remember { mutableStateOf(!S.firstRunDone(ctx)) }
     var rateOpen by remember { mutableStateOf(!S.rated(ctx) && S.opens(ctx) >= 10) }
     var updTag by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { Maps365.load(ctx) }
     LaunchedEffect(Unit) {
         // trim the cache once per launch so a long-lived install cannot fill the phone
         withContext(Dispatchers.IO) { try { Net.trim() } catch (e: Exception) { } }
@@ -287,6 +288,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
             Store.refresh()
             Favs.sync(ctx, Store.all())
             Tsdb.refresh(S.region(ctx))
+            S365.refresh()
             Favs.sync(ctx, Store.all())
             NextMatchWidget.refresh(ctx)
             delay(if (S.saver(ctx)) 300_000L else 60_000L)
@@ -318,7 +320,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
         dismissButton = { TextButton(onClick = { updTag = null }) { Text(stringResource(R.string.cancel)) } }
     )
     val bar = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)
-    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); "saved" -> stringResource(R.string.saved_news); else -> null }
+    val title = when (sub) { "channels" -> stringResource(R.string.channels); "settings" -> stringResource(R.string.settings); "favs" -> stringResource(R.string.my_teams); "about" -> stringResource(R.string.about); "preds" -> stringResource(R.string.predictions); "saved" -> stringResource(R.string.saved_news); "fixtures" -> if (isArabic()) "\u0645\u0628\u0627\u0631\u064a\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629" else "Today's fixtures"; else -> null }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -348,7 +350,7 @@ fun App(themeMode: String, setTheme: (String) -> Unit) {
     ) { pad ->
         Column(Modifier.padding(pad)) { LiveBar { tab = 1; sub = null }; Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
             if (sub != null) when (sub) {
-                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); "saved" -> SavedScreen(); else -> AboutScreen()
+                "channels" -> ChannelsScreen(); "settings" -> SettingsScreen(themeMode, setTheme); "favs" -> FavsScreen(); "preds" -> PredsScreen(); "saved" -> SavedScreen(); "fixtures" -> Fixtures365Screen(); else -> AboutScreen()
             } else when (tab) {
                 0 -> HomeScreen { tab = it }; 1 -> MatchesScreen(); 2 -> TablesScreen(); 3 -> NewsScreen(); else -> MoreScreen { sub = it }
             }
