@@ -28,5 +28,7 @@ jobs:
           git config user.name github-actions
           git config user.email actions@github.com
           git add -f out/A7-SPORTS.apk
-          git commit -m "Add built APK"
+          git commit -m "Add built APK" || echo "no change to the APK"
+          # Rebase first: a push that lands while this build runs would otherwise make this step fail.
+          git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
