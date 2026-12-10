@@ -1,3 +1,14 @@
+## Egyptian league table and scorers, from the Arabic feed
+
+- The tables screen now opens on الدوري المصري (feed competition 552) and دوري المحترفين المصري (6994), with the table and the scorers list from the same 365scores feed. football-data.org carries no Egyptian competition at all, so these two were absent before. Checked live: 20 rows for 552 with Arabic club names, played, won, drawn, lost, goal difference and points, and a ranked scorers table.
+- The scorers list shows the player and his goals; the feed does not give the club on that row, so the club line stays empty rather than guessed.
+- Arabic club names extended with the clubs that appear in the Arabic feed and were missing from the map (بلدية المحلة, أسوان, الترسانة, ميجا سبورت, بروكسي, ديروط, أبو قير للأسمدة and others). One map, not a second one.
+
+## Head-to-head, recent form and per-match TV: tested, nothing to ship
+
+- Head-to-head and recent form: the game record flags both, but the data is not in the game response, the meetings endpoint answers 404, and a competitors query returns an empty summary with no matches. Nothing real came back, so nothing was built.
+- Per-match TV networks: the game record has no such field on the Egyptian fixture, and none of the 100 matches in today's feed has it set. Empty, so the rights map stays the only broadcaster route and nothing changed.
+
 ## Match events, scorers and today's fixtures (365scores, Arabic)
 
 - A second match source, read from 365scores' public JSON feed in Arabic. It is called only for the feed itself: no page is parsed, no login, no paywall, nothing embedded. Verified live against real fixtures before any code was written: Smouha vs Zamalek on 14 December, plus 15 named events on a finished Egyptian league match (goals, cards and substitutions with player names and minutes).
