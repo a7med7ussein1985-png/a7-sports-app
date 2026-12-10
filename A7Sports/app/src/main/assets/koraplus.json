@@ -1,6 +1,7 @@
 {
- "_note": "Kora Plus numbers. Links are plain: they open their site in the browser, never inside the app.",
- "shape": "https://koraplus.com/matches?competitionId={id}",
+ "_note": "Kora Plus numbers and address shapes, verified live 10 Dec. Links are plain: they open their site in the browser, never inside the app, and their pages are never read as data (their match pages serve stale scores).",
+ "shape": "https://koraplus.com/championships/matches/{id}/x",
+ "teamShape": "https://koraplus.com/team/{id}/x",
  "fallback": "https://koraplus.com/matches",
  "competitions": {
   "T4829": 215,
@@ -18,5 +19,15 @@
   "دوري أبطال أفريقيا": 208,
   "كأس الكونفدرالية": 209,
   "الدوري السعودي": 239
+ },
+ "teams": {
+  "Al Ahly": 3114,
+  "Zamalek": 3178,
+  "Pyramids FC": 3145,
+  "Al Ittihad": 3258,
+  "Al Ahli": 3273,
+  "Al Hilal": 3278,
+  "Liverpool": 3340,
+  "Tottenham Hotspur": 3390
  }
 }

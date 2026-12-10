@@ -155,6 +155,8 @@ object Maps365 {
     var koraFallback: String = "https://koraplus.com/matches"
     var koraComps: Map<String, Int> = emptyMap()
     var koraNames: Map<String, Int> = emptyMap()
+    var koraTeamShape: String = "https://koraplus.com/team/{id}/x"
+    var koraTeams: Map<String, Int> = emptyMap()
     private var loaded = false
 
     fun load(c: Context) {
@@ -167,6 +169,8 @@ object Maps365 {
             koraFallback = o.optString("fallback", koraFallback)
             o.optJSONObject("competitions")?.let { k -> koraComps = k.keys().asSequence().associateWith { k.optInt(it) } }
             o.optJSONObject("names")?.let { k -> koraNames = k.keys().asSequence().associateWith { k.optInt(it) } }
+            o.optJSONObject("teams")?.let { k -> koraTeams = k.keys().asSequence().associateWith { k.optInt(it) } }
+            koraTeamShape = o.optString("teamShape", koraTeamShape)
         }
     }
 
@@ -178,5 +182,11 @@ object Maps365 {
     fun koraFor(compCode: String, compName: String): String {
         val id = koraComps[compCode] ?: koraNames.entries.firstOrNull { compName.contains(it.key) }?.value
         return koraUrl(koraShape, koraFallback, id)
+    }
+
+    /** The Kora Plus page for one club, or null when that club has no number yet. */
+    fun koraTeamFor(ourName: String): String? {
+        val id = koraTeams.entries.firstOrNull { normTeam(it.key) == normTeam(ourName) }?.value ?: return null
+        return koraUrl(koraTeamShape, koraFallback, id)
     }
 }

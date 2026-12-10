@@ -250,7 +250,16 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
             }
             TextButton(onClick = { openLink(ctx, Maps365.koraFor(m.compCode, m.compName)) }) {
                 Icon(Icons.Default.OpenInNew, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
-                Text(if (ar) "\u0643\u0648\u0631\u0629 \u0628\u0644\u0633" else "Kora Plus", fontSize = 13.sp)
+                Text((if (ar) "\u0643\u0648\u0631\u0629 \u0628\u0644\u0633: " else "Kora Plus: ") + (if (ar) "\u0627\u0644\u062f\u0648\u0631\u064a" else "competition"), fontSize = 13.sp)
+            }
+            // A club page on the same site, for the clubs we have a number for.
+            listOf(m.home, m.away).forEach { club ->
+                Maps365.koraTeamFor(club)?.let { url ->
+                    TextButton(onClick = { openLink(ctx, url) }) {
+                        Icon(Icons.Default.OpenInNew, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
+                        Text((if (ar) "\u0643\u0648\u0631\u0629 \u0628\u0644\u0633: " else "Kora Plus: ") + Names.team(club, ar), fontSize = 13.sp)
+                    }
+                }
             }
             if (!venue.isNullOrBlank()) TextButton(onClick = {
                 try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(venue)))) } catch (e: Exception) { }
