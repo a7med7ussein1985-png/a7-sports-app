@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.view.View
 import android.app.PendingIntent
 import android.content.Intent
 import android.widget.RemoteViews
@@ -116,13 +117,20 @@ class NextMatchWidget : AppWidgetProvider() {
             val favs = Favs.get(c)
             val now = System.currentTimeMillis()
             val cand = all.filter { it.kickoff.time > now - 2 * 3600_000L }
-            val m = cand.firstOrNull { it.homeId in favs || it.awayId in favs } ?: cand.firstOrNull()
+            // A followed team's match comes first, then the next match after it, so the widget carries two lines.
+            val first = cand.firstOrNull { it.homeId in favs || it.awayId in favs } ?: cand.firstOrNull()
+            val second = cand.firstOrNull { it.id != first?.id }
             val rv = RemoteViews(c.packageName, R.layout.widget_next)
-            if (m != null) {
-                val live = m.status == "IN_PLAY" || m.status == "PAUSED"
-                rv.setTextViewText(R.id.w_head, "A7 SPORTS  " + compLabel(m, ar))
-                rv.setTextViewText(R.id.w_title, Names.team(m.home, ar) + (if (m.homeScore != null) " ${m.homeScore} - ${m.awayScore} " else " - ") + Names.team(m.away, ar))
-                rv.setTextViewText(R.id.w_sub, if (live) c.getString(R.string.status_live) else S.df(c, "EEE d/M HH:mm").format(m.kickoff))
+            if (first != null) {
+                val live = first.status == "IN_PLAY" || first.status == "PAUSED"
+                rv.setTextViewText(R.id.w_head, "A7 SPORTS  " + compLabel(first, ar))
+                rv.setTextViewText(R.id.w_title, Names.team(first.home, ar) + (if (first.homeScore != null) " ${first.homeScore} - ${first.awayScore} " else " - ") + Names.team(first.away, ar))
+                rv.setTextViewText(R.id.w_sub, if (live) c.getString(R.string.status_live) else S.df(c, "EEE d/M HH:mm").format(first.kickoff))
+                if (second != null) {
+                    rv.setViewVisibility(R.id.w_second, View.VISIBLE)
+                    rv.setTextViewText(R.id.w_title2, Names.team(second.home, ar) + (if (second.homeScore != null) " ${second.homeScore} - ${second.awayScore} " else " - ") + Names.team(second.away, ar))
+                    rv.setTextViewText(R.id.w_sub2, compLabel(second, ar) + "  " + S.df(c, "EEE d/M HH:mm").format(second.kickoff))
+                } else rv.setViewVisibility(R.id.w_second, View.GONE)
             } else {
                 val offline = !isOnline(c)
                 rv.setTextViewText(R.id.w_head, "A7 SPORTS")

@@ -1,3 +1,8 @@
+## The widget carries two matches (item 42)
+
+- The home-screen widget is now a 4x2 block with two matches instead of one: the next match of a followed team first, then the next match after it, each with both club names, the score when there is one, and the competition with the kick-off time. When only one match is known the second line hides itself instead of showing a blank row.
+- Items 3 and 43 were already true: a news card opens in the in-app reader, and a goal alert already names the scorer and the minute when the Arabic event feed has them.
+
 ## One scope control across the three screens (item 2)
 
 - Home now has the same three-way control the matches screen already had: everything, global leagues, or the local ones. It filters by which football, not by language, using the same `isLocalComp` rule, so a screen cannot disagree with another about what counts as local. News already had the equivalent control from the feed's own local flag.

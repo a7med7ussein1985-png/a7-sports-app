@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Two matches instead of one: the next one for a followed team first, then the next match after it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_bg">
     <TextView android:id="@+id/w_head" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#19F5A0" android:textSize="11sp" android:textStyle="bold" android:text="A7 SPORTS"/>
     <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" android:maxLines="2" android:text="-"/>
+        android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:text="-"/>
     <TextView android:id="@+id/w_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:textColor="#B4C2DC" android:textSize="12sp" android:maxLines="1" android:text=""/>
+    <LinearLayout android:id="@+id/w_second" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingTop="8dp">
+        <TextView android:id="@+id/w_title2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:text=""/>
+        <TextView android:id="@+id/w_sub2" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#B4C2DC" android:textSize="11sp" android:maxLines="1" android:text=""/>
+    </LinearLayout>
 </LinearLayout>
