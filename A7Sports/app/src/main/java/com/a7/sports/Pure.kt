@@ -201,3 +201,19 @@ fun lastFive(teamName: String, matches: List<Match>, take: Int = 5): List<Char> 
             if (gf > ga) 'W' else if (gf == ga) 'D' else 'L'
         }.toList()
 }
+
+/**
+ * WCAG 2.1 contrast ratio between two ARGB colours, from 1.0 (no contrast) to 21.0 (black on white).
+ * Body text needs 4.5 and large text or a shape needs 3, so the theme can be checked instead of eyeballed.
+ */
+fun contrastRatio(a: Int, b: Int): Double {
+    fun channel(c: Int): Double {
+        val v = c / 255.0
+        return if (v <= 0.03928) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+    }
+    fun lum(c: Int): Double =
+        0.2126 * channel((c shr 16) and 0xFF) + 0.7152 * channel((c shr 8) and 0xFF) + 0.0722 * channel(c and 0xFF)
+    val la = lum(a)
+    val lb = lum(b)
+    return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+}

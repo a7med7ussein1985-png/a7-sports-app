@@ -1,3 +1,8 @@
+## Contrast checked by arithmetic, and the same story kept once (items 39 and 23)
+
+- Item 39: `contrastRatio` in Pure.kt computes the WCAG ratio between two colours, and a JVM test measures every accent against the surface it is drawn on, in both themes, plus the body text. The gold accent in the light theme measured 4.21:1 on the light background, under the 4.5 body-text bar, so it is now #8A6000 at 5.03:1. The test would have caught it; now it does.
+- Item 23: the news list now runs through `dedupeNews`, which normalises the headline and keeps the first copy when two feeds carry the same story. The helper existed but nothing called it, so a duplicate could still reach the list.
+
 ## A fresh stamp on the home list, and a day with nothing on (items 35 and 29)
 
 - Item 35: the home screen says when the list was last refreshed ("Updated 21:04"), so nobody has to guess whether what they are reading is current. The stamp only appears after a real network answer, never for the cached copy.

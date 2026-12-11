@@ -28,7 +28,7 @@ object Look {
     fun dark(n: String) = when (n) { "gold" -> Color(0xFFFFC83D); "blue" -> Color(0xFF4DA3FF); "red" -> Color(0xFFFF6B6B); "violet" -> Color(0xFFB794FF); else -> Neon }
 
     /** Light-mode accents are darker than the dark-mode ones so text on white stays readable (4.5:1 or better). */
-    fun light(n: String) = when (n) { "gold" -> Color(0xFF9A6B00); "blue" -> Color(0xFF1565C0); "red" -> Color(0xFFC62828); "violet" -> Color(0xFF5E35B1); else -> Color(0xFF007A4C) }
+    fun light(n: String) = when (n) { "gold" -> Color(0xFF8A6000); "blue" -> Color(0xFF1565C0); "red" -> Color(0xFFC62828); "violet" -> Color(0xFF5E35B1); else -> Color(0xFF007A4C) }
 }
 
 fun darkScheme(n: String) = darkColorScheme(

@@ -104,7 +104,8 @@ object NewsStore {
         val out = mutableListOf<NewsItem>()
         var i = 0
         while (out.size < 80 && lists.any { i < it.size }) { lists.forEach { if (i < it.size) out += it[i] }; i++ }
-        if (out.isNotEmpty()) items = out
+        // The same story often arrives from two feeds; the normaliser keeps the first one only.
+        if (out.isNotEmpty()) items = dedupeNews(out)
     }
     suspend fun refresh(force: Boolean = false) {
         if (loading) return
@@ -112,7 +113,7 @@ object NewsStore {
         loading = true
         try {
             val r = loadNews(feeds())
-            if (r.isNotEmpty()) { items = r; last = System.currentTimeMillis() } else if (items == null) items = emptyList()
+            if (r.isNotEmpty()) { items = dedupeNews(r); last = System.currentTimeMillis() } else if (items == null) items = emptyList()
         } finally { loading = false }
     }
     /** Optional feed the member added in Settings (null when none). */
