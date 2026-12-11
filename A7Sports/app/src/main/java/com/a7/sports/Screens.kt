@@ -452,13 +452,23 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     LaunchedEffect(Unit) { NewsStore.loadCached(); NewsStore.refresh() }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
     val hiddenLg = S.hiddenLeagues(ctx)
+    // Scope is about which football, not which language: everything, global leagues, or the local ones.
+    var scopeSel by remember { mutableIntStateOf(0) }
     val all = Store.all().filter { it.compCode !in hiddenLg }
+        .filter { scopeSel == 0 || (scopeSel == 2) == isLocalComp(it.compName) }
     val live = all.filter { isLive(it) }
     val upcoming = all.filter { it.kickoff.time > now }.take(6)
     val mine = all.filter { (it.homeId in favs || it.awayId in favs) && (it.kickoff.time > now - 3 * 3600_000L) }.take(5)
     val loading = Store.fd == null && Tsdb.matches.isEmpty() && !Store.fdError
     val scope = rememberCoroutineScope()
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(scopeSel == 0, { scopeSel = 0 }, { Text(stringResource(R.string.all), maxLines = 1) })
+                FilterChip(scopeSel == 1, { scopeSel = if (scopeSel == 1) 0 else 1 }, { Text(stringResource(R.string.global_news), maxLines = 1) })
+                FilterChip(scopeSel == 2, { scopeSel = if (scopeSel == 2) 0 else 2 }, { Text(stringResource(R.string.local), maxLines = 1) })
+            }
+        }
         if (loading) item { Box(Modifier.fillMaxWidth().height(220.dp)) { LoadingState() } }
         // How fresh the list is, so nobody has to guess whether it updated.
         if (Store.lastAt > 0) item {

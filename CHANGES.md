@@ -1,3 +1,8 @@
+## One scope control across the three screens (item 2)
+
+- Home now has the same three-way control the matches screen already had: everything, global leagues, or the local ones. It filters by which football, not by language, using the same `isLocalComp` rule, so a screen cannot disagree with another about what counts as local. News already had the equivalent control from the feed's own local flag.
+- Item 32 was already true for the half that is ours to control: the image loader caps memory at 10% and the disk cache at 48 MB, and images fade in instead of popping. WebP is decided by the source server, not by the app, so that part is not something the app can promise.
+
 ## A prediction hint from the last five results (item 27)
 
 - The match sheet now shows one line above the prediction chips: "From the last five results: Al Ahly. An estimate, not a guarantee." It is worked out on the phone from matches already stored, by a small pure rule that compares the two teams' last five results, and it only appears before kickoff.
