@@ -235,6 +235,8 @@
     <string name="broadcast_estimated">Estimated, not checked for this season</string>
     <string name="broadcast_free">Free</string>
     <string name="broadcast_rights_note">Usually carried by these broadcasters in this country. This is a rights map, not a listing for this match.</string>
+    <string name="follow_team">Follow %1$s</string>
+    <string name="following_team">Following %1$s</string>
     <string name="last_update">Updated</string>
     <string name="home_empty">Nothing on today</string>
     <string name="home_empty_body">New matches show up here as soon as the feeds have them.</string>

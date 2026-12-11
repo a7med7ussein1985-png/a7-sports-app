@@ -209,6 +209,7 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
     var team by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var pred by remember { mutableStateOf(S.pred(ctx, m.id)) }
     var note by remember { mutableStateOf(S.note(ctx, m.id)) }
+    var favs by remember { mutableStateOf(Favs.get(ctx)) }
     val isFd = m.id < 10_000_000_000L
     LaunchedEffect(m.id) { if (isFd) det = try { withContext(Dispatchers.IO) { Api.detail(m.id) } } catch (e: Exception) { null } }
     ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface) {
@@ -216,6 +217,23 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
         Column(Modifier.padding(16.dp).padding(bottom = 24.dp)) {
             Text("${Names.team(m.home, ar)} - ${Names.team(m.away, ar)}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(compLabel(m, ar) + "  " + S.df(ctx, "EEE d/M HH:mm").format(m.kickoff), fontSize = 13.sp)
+            // One clear follow button per team, full width and at least 48dp tall, instead of hunting for a small star.
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(m.homeId to m.home, m.awayId to m.away).forEach { (id, name) ->
+                    val followed = id in favs
+                    val label = if (followed) stringResource(R.string.following_team, Names.team(name, ar))
+                                else stringResource(R.string.follow_team, Names.team(name, ar))
+                    val mod = Modifier.weight(1f).heightIn(min = 48.dp)
+                    val tap = { favs = Favs.toggle(ctx, id, name) }
+                    if (followed) OutlinedButton(onClick = tap, modifier = mod) {
+                        Icon(Icons.Default.Star, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else Button(onClick = tap, modifier = mod) {
+                        Icon(Icons.Default.StarBorder, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
             val venue = det?.venue ?: m.venue
             val round = det?.matchday ?: m.round
             Spacer(Modifier.height(8.dp))

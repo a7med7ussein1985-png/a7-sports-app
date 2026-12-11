@@ -1,3 +1,8 @@
+## A follow button you can see and hit (item 28)
+
+- The match sheet now has one full-width button per team: "Follow Al Ahly" or "Following Al Ahly", at least 48dp tall with the team name on it, instead of only the small star on the card. The star stays on the card for a quick tap.
+- Item 11 was already true: the matches list is grouped by competition with a pinned header that stays while the group scrolls, and the groups are ordered by importance. Nothing was changed for it.
+
 ## Contrast checked by arithmetic, and the same story kept once (items 39 and 23)
 
 - Item 39: `contrastRatio` in Pure.kt computes the WCAG ratio between two colours, and a JVM test measures every accent against the surface it is drawn on, in both themes, plus the body text. The gold accent in the light theme measured 4.21:1 on the light background, under the 4.5 body-text bar, so it is now #8A6000 at 5.03:1. The test would have caught it; now it does.
