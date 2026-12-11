@@ -235,6 +235,7 @@
     <string name="broadcast_estimated">تقديري، مش متأكد منه للموسم ده</string>
     <string name="broadcast_free">مجاني</string>
     <string name="broadcast_rights_note">عادًة القنوات دي هي اللي بتنقل البطولة في البلد دي. دي خريطة حقوق بث، مش جدول للماتش ده.</string>
+    <string name="pred_hint">من آخر 5 نتائج: %1$s. تقدير مش ضمان.</string>
     <string name="follow_team">متابعة %1$s</string>
     <string name="following_team">بتتابع %1$s</string>
     <string name="last_update">آخر تحديث</string>

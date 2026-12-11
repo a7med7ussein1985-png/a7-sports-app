@@ -217,3 +217,19 @@ fun contrastRatio(a: Int, b: Int): Double {
     val lb = lum(b)
     return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
 }
+
+/**
+ * A rough suggestion for a prediction, worked out from the two teams' last five results already on the phone.
+ * It is a hint, not a forecast: the caller shows it as an estimate and the member still picks.
+ */
+fun formSuggestion(homeForm: List<Char>, awayForm: List<Char>): String? {
+    fun points(f: List<Char>): Int = f.count { it == 'W' } * 3 + f.count { it == 'D' }
+    if (homeForm.isEmpty() && awayForm.isEmpty()) return null
+    val h = points(homeForm)
+    val a = points(awayForm)
+    return when {
+        h >= a + 3 -> "1"
+        a >= h + 3 -> "2"
+        else -> "X"
+    }
+}

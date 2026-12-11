@@ -1,3 +1,8 @@
+## A prediction hint from the last five results (item 27)
+
+- The match sheet now shows one line above the prediction chips: "From the last five results: Al Ahly. An estimate, not a guarantee." It is worked out on the phone from matches already stored, by a small pure rule that compares the two teams' last five results, and it only appears before kickoff.
+- Item 26 is partly built and stays that way honestly: the reminder lead time is already adjustable in Settings (10, 15, 30 or 60 minutes), but the suggested lead based on the stadium distance is not built, because the app does not hold reliable venue coordinates to measure it.
+
 ## A follow button you can see and hit (item 28)
 
 - The match sheet now has one full-width button per team: "Follow Al Ahly" or "Following Al Ahly", at least 48dp tall with the team name on it, instead of only the small star on the card. The star stays on the card for a quick tap.

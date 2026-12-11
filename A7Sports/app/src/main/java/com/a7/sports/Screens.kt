@@ -315,6 +315,17 @@ fun MatchSheet(m: Match, onClose: () -> Unit) {
             val future = m.kickoff.time > System.currentTimeMillis()
             if (future || pred.isNotBlank()) {
                 Text(stringResource(R.string.predict), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                // A hint from the last five results on the phone. It says plainly that it is an estimate.
+                val hint = remember(m.id) {
+                    val store = Store.all()
+                    formSuggestion(lastFive(m.home, store), lastFive(m.away, store))
+                }
+                if (hint != null && future) {
+                    val hintText = when (hint) {
+                        "1" -> Names.team(m.home, ar); "2" -> Names.team(m.away, ar); else -> stringResource(R.string.draw)
+                    }
+                    Text(stringResource(R.string.pred_hint, hintText), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("1" to Names.team(m.home, ar), "X" to stringResource(R.string.draw), "2" to Names.team(m.away, ar)).forEach { (k, n) ->
                         FilterChip(pred == k, { if (future) { pred = if (pred == k) "" else k; S.setPred(ctx, m.id, pred) } }, { Text(n, maxLines = 1, fontSize = 12.sp) })
