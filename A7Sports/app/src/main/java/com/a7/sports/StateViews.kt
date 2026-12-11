@@ -59,10 +59,10 @@ fun reducedMotion(): Boolean {
 @Composable
 fun LoadingState(text: String = stringResource(R.string.loading)) {
     val desc = text
-    Box(Modifier.fillMaxSize().padding(Space.xl).semantics { contentDescription = desc }, Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(24.dp).semantics { contentDescription = desc }, Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator()
-            Spacer(Modifier.height(Space.md))
+            Spacer(Modifier.height(12.dp))
             Text(text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
@@ -77,13 +77,13 @@ fun EmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null
 ) {
-    Box(Modifier.fillMaxSize().padding(Space.xl), Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+    Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
             Text(body, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.height(Space.xs))
+                Spacer(Modifier.height(4.dp))
                 OutlinedButton(onClick = onAction) { Text(actionLabel) }
             }
         }
@@ -123,7 +123,7 @@ fun OfflineStrip() {
     if (isOnline(ctx)) return
     val text = stringResource(R.string.offline_strip)
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs).semantics { contentDescription = text }
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).semantics { contentDescription = text }
     ) {
         Text(text, fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }

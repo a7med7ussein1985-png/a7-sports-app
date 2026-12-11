@@ -48,7 +48,7 @@ fun ReaderScreen(onClose: () -> Unit) {
     BackHandler { onClose() }
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Space.xs, vertical = 2.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, stringResource(R.string.back)) }

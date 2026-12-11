@@ -227,7 +227,7 @@ fun Logo(onClick: () -> Unit = {}) {
     val desc = stringResource(R.string.logo_desc)
     Row(Modifier.clickable(onClick = onClick).semantics { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
         Text("A7", fontSize = 24.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(Space.xs))
+        Spacer(Modifier.width(4.dp))
         Text("SPORTS", fontSize = 24.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onBackground)
     }
 }
@@ -248,9 +248,9 @@ fun FirstRunDialog(matches: List<Match>, onDone: () -> Unit) {
         text = {
             Column {
                 Text(stringResource(R.string.first_text), fontSize = 13.sp)
-                Spacer(Modifier.height(Space.sm))
+                Spacer(Modifier.height(8.dp))
                 Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         teams.forEach { (id, name) ->
                             FilterChip(id in picked, { picked = Favs.toggle(ctx, id, name) }, { Text(Names.team(name, ar), maxLines = 1) })
                         }

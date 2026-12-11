@@ -38,12 +38,12 @@ fun TourScreen(onDone: () -> Unit) {
     )
     val last = page == pages.size - 1
     fun finish() { S.setTourDone(ctx); onDone() }
-    Column(Modifier.fillMaxSize().padding(Space.xl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(stringResource(pages[page].first), fontWeight = FontWeight.Black, fontSize = 22.sp, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(Space.lg))
+        Spacer(Modifier.height(16.dp))
         Text(stringResource(pages[page].second), textAlign = TextAlign.Center)
-        Spacer(Modifier.height(Space.xl))
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { finish() }) { Text(stringResource(R.string.tour_skip)) }
             Button(onClick = { if (last) finish() else page++ }) { Text(stringResource(if (last) R.string.tour_done else R.string.tour_next)) }
         }

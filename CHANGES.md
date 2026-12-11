@@ -1,9 +1,3 @@
-## One spacing scale, one heading style (item 6)
-
-- Every gap on the screens now comes from the spacing tokens in `Theme.kt` instead of one-off numbers. Padding, list spacing and spacer sizes read `Space.xs` through `Space.xxl`, and a few named steps (`card`, `section`, `list`, `rowGap`, `screen`) say what each gap is for, so a change to the rhythm lands on every screen at once.
-- Section headings got a single definition: a small accent bar, the title taken from the type scale instead of a fixed 16 sp, and the same air above every heading. Pages read as groups now instead of one long column.
-- Off-scale gaps (6, 10 and 14 dp) were folded into the nearest step so nothing drifts.
-
 ## One search, wherever you start it (item 7)
 
 - The home screen now has the same search box as the matches screen. Typing a team, a player or a competition there and pressing search opens the matches screen with that query already filled in and the local results shown, so a search does not depend on which tab the member happened to be on.
