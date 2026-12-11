@@ -49,6 +49,13 @@ object Space {
     val lg = 16.dp
     val xl = 24.dp
     val xxl = 32.dp
+
+    /** Named steps the screens read, so "how far apart does a card sit" is decided in one place. */
+    val card = md
+    val section = lg
+    val list = md
+    val rowGap = sm
+    val screen = lg
 }
 
 /** Smallest touch target we allow, per the accessibility guidance (48 dp). */
