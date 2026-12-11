@@ -37,7 +37,7 @@ fun TriviaCard() {
     val ar = isArabic()
     val fact = remember { Trivia.forDay(System.currentTimeMillis() / 86_400_000L) }
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = glassCard(), border = cardBorder()) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(Space.md)) {
             Text(stringResource(R.string.trivia_title), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
             Text(if (ar) fact.second else fact.first, fontSize = 14.sp)
         }
