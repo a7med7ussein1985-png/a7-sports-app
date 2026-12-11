@@ -1,3 +1,8 @@
+## One search, wherever you start it (item 7)
+
+- The home screen now has the same search box as the matches screen. Typing a team, a player or a competition there and pressing search opens the matches screen with that query already filled in and the local results shown, so a search does not depend on which tab the member happened to be on.
+- Search is still entirely local: it reads the fixtures and scorer tables already on the phone, and makes no network call.
+
 ## The widget carries two matches (item 42)
 
 - The home-screen widget is now a 4x2 block with two matches instead of one: the next match of a followed team first, then the next match after it, each with both club names, the score when there is one, and the competition with the kick-off time. When only one match is known the second line hides itself instead of showing a blank row.

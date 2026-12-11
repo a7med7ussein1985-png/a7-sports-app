@@ -94,6 +94,9 @@ fun openLink(ctx: Context, url: String) {
 }
 
 /** News shared by Home and News: cached copy shows first, then the live feeds replace it. */
+/** The one search query, so a search started on Home lands on the matches screen already filled in. */
+object SearchState { var q by mutableStateOf("") }
+
 object NewsStore {
     var items by mutableStateOf<List<NewsItem>?>(null)
     var loading by mutableStateOf(false)
@@ -463,6 +466,20 @@ fun HomeScreen(goTab: (Int) -> Unit) {
     val scope = rememberCoroutineScope()
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
+            // The same search as the matches screen: type here, press search, and the results open there.
+            var q by remember { mutableStateOf("") }
+            OutlinedTextField(
+                q, { q = it }, singleLine = true,
+                placeholder = { Text(stringResource(R.string.search_hint)) },
+                leadingIcon = { Icon(Icons.Default.Search, null) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = {
+                    if (q.isNotBlank()) { SearchState.q = q; goTab(1) }
+                }),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+            )
+        }
+        item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(scopeSel == 0, { scopeSel = 0 }, { Text(stringResource(R.string.all), maxLines = 1) })
                 FilterChip(scopeSel == 1, { scopeSel = if (scopeSel == 1) 0 else 1 }, { Text(stringResource(R.string.global_news), maxLines = 1) })
@@ -547,7 +564,9 @@ fun MatchesScreen() {
     val cal = Calendar.getInstance(tz).apply { add(Calendar.DAY_OF_YEAR, offset) }
     val d = day.format(cal.time)
     val all = Store.all()
-    var q by remember { mutableStateOf("") }
+    var q by remember { mutableStateOf(SearchState.q) }
+    // A search handed over from another screen is used once, then cleared so it does not come back.
+    LaunchedEffect(Unit) { SearchState.q = "" }
     var team by remember { mutableStateOf<Pair<Int, String>?>(null) }
     val searching = q.isNotBlank()
     // Local only: the fixtures already loaded plus the scorer tables already cached. No network call is made by a search.
